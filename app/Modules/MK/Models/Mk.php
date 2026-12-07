@@ -102,6 +102,30 @@ class Mk extends Model
     }
 
     /**
+     * MK asal bila baris ini salinan milik prodi (dibuat saat prodi menunjuk
+     * koordinator sendiri pada penawaran).
+     *
+     * @return BelongsTo<Mk, $this>
+     */
+    public function mkInduk(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'mk_induk_id');
+    }
+
+    /**
+     * @return HasMany<Mk, $this>
+     */
+    public function salinans(): HasMany
+    {
+        return $this->hasMany(self::class, 'mk_induk_id');
+    }
+
+    public function adalahSalinan(): bool
+    {
+        return filled($this->mk_induk_id);
+    }
+
+    /**
      * @return HasMany<MkUnit, $this>
      */
     public function mkUnits(): HasMany

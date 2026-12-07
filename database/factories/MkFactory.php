@@ -32,4 +32,20 @@ class MkFactory extends Factory
             'is_active' => true,
         ];
     }
+
+    /**
+     * Salinan milik prodi: menunjuk induknya dan membawa nama, SKS, serta jenisnya.
+     */
+    public function salinanDari(Mk $induk): static
+    {
+        return $this->state(fn (): array => [
+            'mk_induk_id' => $induk->id,
+            'nama' => $induk->nama,
+            'sks' => $induk->sks,
+            'sks_teori' => $induk->sks_teori,
+            'sks_praktik' => $induk->sks_praktik,
+            'sks_lapangan' => $induk->sks_lapangan,
+            'jenis' => $induk->jenis,
+        ]);
+    }
 }
