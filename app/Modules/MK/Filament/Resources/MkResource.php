@@ -167,9 +167,12 @@ class MkResource extends Resource
 
                         Select::make('koordinator_mk_id')
                             ->label('Koordinator MK')
-                            ->helperText('Pilih dari dosen pengampu. Menetapkan koordinator otomatis memberi role Koordinator Mata Kuliah.')
+                            ->helperText(fn (?Mk $record): string => $record?->adalahSalinan()
+                                ? 'Koordinator salinan MK diatur lewat menu Set Koordinator MK.'
+                                : 'Pilih dari dosen pengampu. Menetapkan koordinator otomatis memberi role Koordinator Mata Kuliah.')
                             ->options(fn (): array => static::koordinatorMkOptions())
                             ->searchable()
+                            ->disabled(fn (?Mk $record): bool => $record?->adalahSalinan() ?? false)
                             ->nullable(),
 
                         Toggle::make('is_active')
@@ -298,8 +301,12 @@ class MkResource extends Resource
 
                             return $user !== null ? static::labelKoordinatorMk($user) : null;
                         })
-                        ->disabled(fn (Mk $record): bool => Gate::denies('update', $record))
+                        ->disabled(fn (Mk $record): bool => $record->adalahSalinan() || Gate::denies('update', $record))
                         ->rules(['nullable', 'uuid']),
+                    TextColumn::make('mkInduk.nama')
+                        ->label('Disalin dari')
+                        ->placeholder('—')
+                        ->toggleable(),
                     TextColumn::make('dikontrak')
                         ->label('Dikontrak')
                         ->html()
