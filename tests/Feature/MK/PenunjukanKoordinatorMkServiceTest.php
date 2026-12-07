@@ -1,0 +1,186 @@
+<?php
+
+use App\Models\User;
+use App\Modules\Institusi\Models\AcademicUnit;
+use App\Modules\Kalender\Models\Semester;
+use App\Modules\Kelas\Models\KelasMk;
+use App\Modules\Kurikulum\Models\Kurikulum;
+use App\Modules\MK\Exceptions\PenunjukanKoordinatorDitolak;
+use App\Modules\MK\Models\Cpmk;
+use App\Modules\MK\Models\Mk;
+use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\KoordinatorMkRoleSync;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
+use Database\Seeders\AcademicUnitSeeder;
+use Database\Seeders\RolePermissionSeeder;
+use Database\Seeders\SemesterSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
+
+uses(RefreshDatabase::class);
+
+function punyaRoleKoordinator(User $user): bool
+{
+    return $user->fresh()->hasRole(KoordinatorMkRoleSync::ROLE);
+}
+
+beforeEach(function () {
+    $this->seed(AcademicUnitSeeder::class);
+    $this->seed(RolePermissionSeeder::class);
+    $this->seed(SemesterSeeder::class);
+
+    $this->prodi = AcademicUnit::query()->where('type', 'study_program')->firstOrFail();
+    $this->fakultas = AcademicUnit::query()->where('type', 'faculty')->firstOrFail();
+    $this->dosenA = User::query()->where('username', 'dosenfak')->firstOrFail();
+    $this->dosenB = User::query()->where('username', 'dosen')->firstOrFail();
+    $this->dosenC = User::query()->where('username', 'dosenjur')->firstOrFail();
+
+    $this->kurFak = Kurikulum::query()->create([
+        'academic_unit_id' => $this->fakultas->id, 'nama' => 'Kur Fak', 'tahun' => 2026, 'is_active' => true,
+    ]);
+    $this->kurProdi = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id, 'nama' => 'Kur Prodi', 'tahun' => 2026, 'is_active' => true,
+    ]);
+
+    $this->induk = Mk::factory()->forKurikulum($this->kurFak)->create([
+        'nama' => 'Pendidikan Pancasila', 'koordinator_mk_id' => $this->dosenA->id,
+    ]);
+    $this->mkUnit = MkUnit::factory()->forMk($this->induk)->forKurikulum($this->kurProdi)->create();
+    $this->layanan = app(PenunjukanKoordinatorMkService::class);
+    $this->actingAs(User::query()->where('username', 'timkur')->firstOrFail());
+});
+
+function tambahKelas(MkUnit $mkUnit): KelasMk
+{
+    return KelasMk::query()->create([
+        'mk_unit_id' => $mkUnit->id,
+        'semester_id' => Semester::query()->where('status_aktif', true)->firstOrFail()->id,
+        'kode_kelas' => 'A',
+    ]);
+}
+
+it('tunjuk sendiri membuat salinan dan mengalihkan penawaran', function () {
+    Cpmk::factory()->create(['mk_id' => $this->induk->id]);
+
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    expect($this->mkUnit->fresh()->mk_id)->toBe($salinan->id)
+        ->and($salinan->id)->not->toBe($this->induk->id)
+        ->and($salinan->mk_induk_id)->toBe($this->induk->id)
+        ->and($salinan->koordinator_mk_id)->toBe($this->dosenB->id)
+        ->and($salinan->academic_unit_id)->toBe($this->prodi->id)
+        ->and($salinan->kurikulum_id)->toBe($this->kurProdi->id)
+        ->and($salinan->state)->toBe('draft')
+        ->and($salinan->nama)->toBe('Pendidikan Pancasila')
+        ->and($salinan->sks)->toBe($this->induk->sks)
+        ->and($salinan->jenis)->toBe($this->induk->jenis)
+        ->and($salinan->cpmks()->count())->toBe(0)
+        ->and($this->induk->fresh()->koordinator_mk_id)->toBe($this->dosenA->id)
+        ->and($this->induk->cpmks()->count())->toBe(1)
+        ->and(punyaRoleKoordinator($this->dosenB))->toBeTrue();
+});
+
+it('tunjuk sendiri pada penawaran yang sudah memakai salinan hanya mengganti koordinator', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    tambahKelas($this->mkUnit);
+    $jumlahMk = Mk::query()->count();
+
+    $hasil = $this->layanan->tunjukSendiri($this->mkUnit->fresh(), $this->dosenC->id);
+
+    expect($hasil->id)->toBe($salinan->id)
+        ->and(Mk::query()->count())->toBe($jumlahMk)
+        ->and($this->mkUnit->fresh()->mk_id)->toBe($salinan->id)
+        ->and($salinan->fresh()->koordinator_mk_id)->toBe($this->dosenC->id);
+});
+
+it('tunjuk sendiri pada mk milik prodi sendiri tidak membuat salinan', function () {
+    $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create(['koordinator_mk_id' => null]);
+    $unitProdi = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
+    $jumlahMk = Mk::query()->count();
+
+    $hasil = $this->layanan->tunjukSendiri($unitProdi, $this->dosenB->id);
+
+    expect($hasil->id)->toBe($mkProdi->id)
+        ->and(Mk::query()->count())->toBe($jumlahMk)
+        ->and($unitProdi->fresh()->mk_id)->toBe($mkProdi->id)
+        ->and($mkProdi->fresh()->koordinator_mk_id)->toBe($this->dosenB->id);
+});
+
+it('pakaiBawaan mengembalikan penawaran ke induk dan menghapus salinan beserta CPMK-nya', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $cpmk = Cpmk::factory()->create(['mk_id' => $salinan->id]);
+
+    $this->layanan->pakaiBawaan($this->mkUnit->fresh());
+
+    expect(Mk::query()->find($salinan->id))->toBeNull()
+        ->and(Cpmk::query()->find($cpmk->id))->toBeNull()
+        ->and($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
+        ->and(MkUnit::query()->find($this->mkUnit->id))->not->toBeNull();
+});
+
+it('pakaiBawaan pada penawaran bawaan tidak mengubah apa pun', function () {
+    $jumlahMk = Mk::query()->count();
+
+    $this->layanan->pakaiBawaan($this->mkUnit);
+
+    expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
+        ->and(Mk::query()->count())->toBe($jumlahMk);
+});
+
+it('membuat salinan ditolak bila penawaran punya kelas', function () {
+    tambahKelas($this->mkUnit);
+
+    expect(fn () => $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id))
+        ->toThrow(PenunjukanKoordinatorDitolak::class);
+
+    expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
+        ->and($this->induk->salinans()->count())->toBe(0);
+});
+
+it('reset ke bawaan ditolak bila penawaran punya kelas', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    tambahKelas($this->mkUnit);
+
+    expect(fn () => $this->layanan->pakaiBawaan($this->mkUnit->fresh()))
+        ->toThrow(PenunjukanKoordinatorDitolak::class);
+
+    expect($this->mkUnit->fresh()->mk_id)->toBe($salinan->id)
+        ->and(Mk::query()->find($salinan->id))->not->toBeNull();
+});
+
+it('reset ditolak bila prodi sudah punya penawaran lain ke mk induk yang sama', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    MkUnit::factory()->forMk($this->induk)->forKurikulum($this->kurProdi)->create();
+
+    expect(fn () => $this->layanan->pakaiBawaan($this->mkUnit->fresh()))
+        ->toThrow(PenunjukanKoordinatorDitolak::class);
+
+    expect(Mk::query()->find($salinan->id))->not->toBeNull()
+        ->and($this->mkUnit->fresh()->mk_id)->toBe($salinan->id);
+});
+
+it('role koordinator dicabut dari koordinator salinan setelah reset bila tak ada penugasan lain', function () {
+    $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    expect(punyaRoleKoordinator($this->dosenB))->toBeTrue();
+
+    $this->layanan->pakaiBawaan($this->mkUnit->fresh());
+
+    expect(punyaRoleKoordinator($this->dosenB))->toBeFalse();
+});
+
+it('role koordinator tetap ada bila koordinator salinan masih koordinator mk lain', function () {
+    Mk::factory()->forKurikulum($this->kurProdi)->create(['koordinator_mk_id' => $this->dosenB->id]);
+    $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    $this->layanan->pakaiBawaan($this->mkUnit->fresh());
+
+    expect(punyaRoleKoordinator($this->dosenB))->toBeTrue();
+});
+
+it('setiap tindakan tercatat di log aktivitas', function () {
+    $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $this->layanan->pakaiBawaan($this->mkUnit->fresh());
+
+    expect(Activity::query()->where('description', 'tunjuk koordinator MK sendiri')->count())->toBe(1)
+        ->and(Activity::query()->where('description', 'kembali ke koordinator MK bawaan')->count())->toBe(1);
+});
