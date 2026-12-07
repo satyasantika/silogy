@@ -184,3 +184,42 @@ it('setiap tindakan tercatat di log aktivitas', function () {
     expect(Activity::query()->where('description', 'tunjuk koordinator MK sendiri')->count())->toBe(1)
         ->and(Activity::query()->where('description', 'kembali ke koordinator MK bawaan')->count())->toBe(1);
 });
+
+it('reset ditolak bila salinan masih dipakai penawaran lain, supaya cascade tidak menghapusnya', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $kurLain = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id, 'nama' => 'Kur Prodi 2', 'tahun' => 2027, 'is_active' => true,
+    ]);
+    $unitLain = MkUnit::factory()->forMk($salinan)->forKurikulum($kurLain)->create();
+
+    expect(fn () => $this->layanan->pakaiBawaan($this->mkUnit->fresh()))
+        ->toThrow(PenunjukanKoordinatorDitolak::class);
+
+    expect(Mk::query()->find($salinan->id))->not->toBeNull()
+        ->and(MkUnit::query()->find($unitLain->id))->not->toBeNull()
+        ->and($this->mkUnit->fresh()->mk_id)->toBe($salinan->id);
+});
+
+it('reset berhasil walau prodi menawarkan mk induk yang sama di kurikulum lain', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $kurLain = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id, 'nama' => 'Kur Prodi 2', 'tahun' => 2027, 'is_active' => true,
+    ]);
+    MkUnit::factory()->forMk($this->induk)->forKurikulum($kurLain)->create();
+
+    $this->layanan->pakaiBawaan($this->mkUnit->fresh());
+
+    expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
+        ->and(Mk::query()->find($salinan->id))->toBeNull();
+});
+
+it('akanMembuatSalinan hanya benar untuk mk milik unit lain yang belum disalin', function () {
+    expect($this->layanan->akanMembuatSalinan($this->mkUnit))->toBeTrue();
+
+    $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    expect($this->layanan->akanMembuatSalinan($this->mkUnit->fresh()))->toBeFalse();
+
+    $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create();
+    $unitProdi = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
+    expect($this->layanan->akanMembuatSalinan($unitProdi))->toBeFalse();
+});

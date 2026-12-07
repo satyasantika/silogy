@@ -121,3 +121,28 @@ it('Super Admin dan koordinator MK saja tidak bisa mengakses', function () {
     $this->actingAs($this->timkur);
     expect(SetKoordinatorMkResource::canAccess())->toBeTrue();
 });
+
+it('modal pada penawaran yang sudah memakai salinan tidak menyebut CPMK akan kosong', function () {
+    app(PenunjukanKoordinatorMkService::class)->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    KelasMk::query()->create([
+        'mk_unit_id' => $this->mkUnit->id,
+        'semester_id' => Semester::query()->where('status_aktif', true)->firstOrFail()->id,
+        'kode_kelas' => 'A',
+    ]);
+
+    Livewire::test(ListSetKoordinatorMks::class)
+        ->mountTableAction('tunjukSendiri', $this->mkUnit->fresh())
+        ->assertMountedActionModalSee('Hanya mengganti koordinator')
+        ->assertMountedActionModalDontSee('pemetaan CPL-MK')
+        ->assertMountedActionModalDontSee('Reset data kelas');
+});
+
+it('modal pada mk milik prodi sendiri tidak menyebut CPMK akan kosong', function () {
+    $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create();
+    $unitProdi = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
+
+    Livewire::test(ListSetKoordinatorMks::class)
+        ->mountTableAction('tunjukSendiri', $unitProdi)
+        ->assertMountedActionModalSee('Hanya mengganti koordinator')
+        ->assertMountedActionModalDontSee('pemetaan CPL-MK');
+});

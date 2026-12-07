@@ -28,6 +28,12 @@ class MkPolicy
             return false;
         }
 
+        // Induk yang masih punya salinan ditolak DB; salinan dikembalikan lewat
+        // menu Set Koordinator MK karena menghapusnya melenyapkan penawarannya.
+        if ($model instanceof Mk && ($model->adalahSalinan() || $model->salinans()->exists())) {
+            return false;
+        }
+
         if ($user->hasRole('Super Admin')) {
             return true;
         }

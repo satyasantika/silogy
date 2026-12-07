@@ -117,8 +117,12 @@ class SetKoordinatorMkResource extends Resource
 
     protected static function peringatanKosong(MkUnit $mkUnit): string
     {
+        if (! app(PenunjukanKoordinatorMkService::class)->akanMembuatSalinan($mkUnit)) {
+            return 'Hanya mengganti koordinator; CPMK, Sub-CPMK, dan asesmen tidak berubah.';
+        }
+
         $ringkasan = app(MkUnitResetService::class)->ringkasan($mkUnit);
-        $teks = 'CPMK, Sub-CPMK, asesmen, pemetaan CPL-MK, dan capaian CPL penawaran ini kosong sampai disusun ulang; agregat CPL prodi dihitung ulang.';
+        $teks = 'Dibuat salinan MK milik prodi. CPMK, Sub-CPMK, asesmen, pemetaan CPL-MK, dan capaian CPL penawaran ini kosong sampai disusun ulang; agregat CPL prodi dihitung ulang.';
 
         if ($ringkasan['kelas'] > 0) {
             $teks .= " Penawaran ini punya {$ringkasan['kelas']} kelas, {$ringkasan['mahasiswa']} mahasiswa, dan {$ringkasan['nilai']} nilai: gunakan \"Reset data kelas\" lebih dulu.";

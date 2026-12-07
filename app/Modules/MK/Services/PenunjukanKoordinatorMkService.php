@@ -18,6 +18,17 @@ class PenunjukanKoordinatorMkService
     public function __construct(private readonly MkUnitResetService $reset) {}
 
     /**
+     * Benar bila tunjukSendiri() akan membuat salinan: MK-nya milik unit lain
+     * dan penawaran belum memakai salinan.
+     */
+    public function akanMembuatSalinan(MkUnit $mkUnit): bool
+    {
+        $mk = $mkUnit->mk()->firstOrFail();
+
+        return ! $mk->adalahSalinan() && $mk->academic_unit_id !== $mkUnit->academic_unit_id;
+    }
+
+    /**
      * @return Mk MK yang kini dipakai penawaran
      */
     public function tunjukSendiri(MkUnit $mkUnit, string $koordinatorId): Mk
@@ -25,7 +36,7 @@ class PenunjukanKoordinatorMkService
         return DB::transaction(function () use ($mkUnit, $koordinatorId): Mk {
             $mk = $mkUnit->mk()->firstOrFail();
 
-            if ($mk->adalahSalinan() || $mk->academic_unit_id === $mkUnit->academic_unit_id) {
+            if (! $this->akanMembuatSalinan($mkUnit)) {
                 $mk->update(['koordinator_mk_id' => $koordinatorId]);
             } else {
                 if ($this->reset->adaData($mkUnit)) {
@@ -59,8 +70,14 @@ class PenunjukanKoordinatorMkService
                 throw PenunjukanKoordinatorDitolak::adaKelas($mkUnit);
             }
 
+            // Menghapus salinan men-cascade semua penawaran yang masih menunjuknya.
+            if ($salinan->mkUnits()->whereKeyNot($mkUnit->id)->exists()) {
+                throw PenunjukanKoordinatorDitolak::salinanDipakaiPenawaranLain($mkUnit);
+            }
+
+            // Aturan unik penawaran: satu MK per kurikulum (uq_mu_kur_mk).
             $bentrok = MkUnit::query()
-                ->where('academic_unit_id', $mkUnit->academic_unit_id)
+                ->where('kurikulum_id', $mkUnit->getAttribute('kurikulum_id'))
                 ->where('mk_id', $salinan->mk_induk_id)
                 ->whereKeyNot($mkUnit->id)
                 ->exists();

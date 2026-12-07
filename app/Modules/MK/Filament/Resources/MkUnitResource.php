@@ -159,6 +159,7 @@ class MkUnitResource extends Resource
 
         return Mk::query()
             ->whereIn('academic_unit_id', $ids)
+            ->whereNull('mk_induk_id')
             ->where('is_active', true)
             ->with('academicUnit')
             ->orderBy('nama')
