@@ -24,6 +24,7 @@ use App\Modules\MK\Filament\Resources\CpmkResource;
 use App\Modules\MK\Filament\Resources\MataKuliahKoordinatorResource;
 use App\Modules\MK\Filament\Resources\MkResource;
 use App\Modules\MK\Filament\Resources\MkUnitResource;
+use App\Modules\MK\Filament\Resources\SetKoordinatorMkResource;
 use App\Modules\MK\Filament\Resources\SubcpmkResource;
 use App\Modules\Penilaian\Filament\Pages\InputNilai;
 use App\Modules\Penilaian\Filament\Pages\LaporanKoordinator;
@@ -58,6 +59,7 @@ it('superadmin tidak lagi bisa mengakses resource/page akademik & operasional la
         BokResource::class,
         MkResource::class,
         MkUnitResource::class,
+        SetKoordinatorMkResource::class,
         KurikulumResource::class,
         ProfilLulusanResource::class,
         CpmkResource::class,
