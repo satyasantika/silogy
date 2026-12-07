@@ -86,7 +86,7 @@ class PenunjukanKoordinatorMkService
     {
         return Mk::query()->create([
             'academic_unit_id' => $mkUnit->academic_unit_id,
-            'kurikulum_id' => $mkUnit->kurikulum_id,
+            'kurikulum_id' => $mkUnit->getAttribute('kurikulum_id'),
             'mk_induk_id' => $induk->id,
             'koordinator_mk_id' => $koordinatorId,
             'state' => 'draft',
