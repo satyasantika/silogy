@@ -256,7 +256,10 @@ final class SyaratHulu
     /** @return list<array<string, string>> */
     private static function mkTanpaKoordinator(): array
     {
-        $jumlah = Mk::query()->whereNull('koordinator_mk_id')->count();
+        $jumlah = Mk::query()
+            ->whereNull('koordinator_mk_id')
+            ->whereHas('mkUnits', fn ($penawaran) => $penawaran->where('is_active', true))
+            ->count();
 
         if ($jumlah === 0) {
             return [];
@@ -264,9 +267,9 @@ final class SyaratHulu
 
         return [self::butir(
             "{$jumlah} mata kuliah belum punya Koordinator MK",
-            'Peran Koordinator MK baru melihat sebuah MK setelah namanya diisi pada kolom Koordinator MK di MK itu. Tanpa itu, langkah CPMK, Sub-CPMK, dan asesmen tidak bisa dimulai.',
+            'Peran Koordinator MK baru melihat sebuah MK setelah namanya ditunjuk. Tanpa itu, langkah CPMK, Sub-CPMK, dan asesmen tidak bisa dimulai.',
             self::TIM_KURIKULUM,
-            'Edit mata kuliah → isi Koordinator MK.',
+            'Buka menu Set Koordinator MK → tunjuk koordinator pada penawaran MK itu.',
         )];
     }
 

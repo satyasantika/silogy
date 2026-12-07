@@ -2,8 +2,11 @@
 
 use App\Models\User;
 use App\Modules\Auth\Support\ActiveRole;
+use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Kelas\Models\KelasMk;
+use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\MK\Models\Mk;
+use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Modules\Penilaian\Models\KomponenPenilaian;
 use App\Modules\Simulasi\Models\SimulasiJalan;
@@ -213,4 +216,32 @@ it('halaman 403 benar-benar menampilkan keterangan untuk akun sandbox lewat HTTP
     $respons = $this->actingAs($user)->withSession([ActiveRole::SESSION_KEY => 'Koordinator Mata Kuliah'])->get('/profil-lulusan');
 
     $respons->assertForbidden()->assertSee('data-syarat-hulu', false)->assertSee('Ditangani oleh');
+});
+
+it('keterangan koordinator dihitung dari penawaran: salinan berkoordinator dan MK belum ditawarkan tidak dihitung', function () {
+    $prodi = AcademicUnit::query()->where('type', 'study_program')->firstOrFail();
+    $kurikulum = Kurikulum::query()->create([
+        'academic_unit_id' => $prodi->id, 'nama' => 'Kur Syarat', 'tahun' => 2026, 'is_active' => true,
+    ]);
+    $dosen = User::query()->where('username', 'dosen')->firstOrFail();
+
+    // Ditawarkan dan tanpa koordinator: satu-satunya yang dihitung.
+    $tanpa = Mk::factory()->forKurikulum($kurikulum)->create(['koordinator_mk_id' => null]);
+    MkUnit::factory()->forMk($tanpa)->forKurikulum($kurikulum)->create();
+
+    // Induk tanpa koordinator, tetapi penawarannya memakai salinan berkoordinator.
+    $induk = Mk::factory()->forKurikulum($kurikulum)->create(['koordinator_mk_id' => null]);
+    $salinan = Mk::factory()->forKurikulum($kurikulum)->salinanDari($induk)->create(['koordinator_mk_id' => $dosen->id]);
+    MkUnit::factory()->forMk($salinan)->forKurikulum($kurikulum)->create();
+
+    // Belum pernah ditawarkan: tidak ada yang bisa ditunjuk, tidak dihitung.
+    Mk::factory()->forKurikulum($kurikulum)->create(['koordinator_mk_id' => null]);
+
+    $judul = collect(SyaratHulu::untuk('mk', User::query()->where('username', 'timkur')->firstOrFail()))
+        ->pluck('judul');
+    $butir = collect(SyaratHulu::untuk('mk', User::query()->where('username', 'timkur')->firstOrFail()))
+        ->firstWhere('judul', '1 mata kuliah belum punya Koordinator MK');
+
+    expect($judul)->toContain('1 mata kuliah belum punya Koordinator MK')
+        ->and($butir['langkah'])->toContain('Set Koordinator MK');
 });
