@@ -22,7 +22,7 @@ Bila Anda merangkap Dosen, pilih kartu **Tim Kurikulum** dulu. Menu Input Nilai 
 
 Sidebar rata, tanpa kelompok. Item aktif kuning. Urutan di prodi:
 
-Dasbor → Kurikulum → Profil Lulusan → CPL → BoK → MK → Penawaran MK → Set Koordinator MK → Profil ↔ CPL → CPL ↔ BoK → CPL ↔ MK → Kelas MK → Usulan Perubahan CPMK → Analisis MK (paling bawah).
+Dasbor → Kurikulum → Profil Lulusan → CPL → BoK → MK → Penawaran MK → Profil ↔ CPL → CPL ↔ BoK → CPL ↔ MK → Kelas MK → Usulan Perubahan CPMK → Analisis MK (paling bawah).
 
 Badge angka di Usulan Perubahan CPMK = jumlah usulan berstatus Diajukan.
 
@@ -155,14 +155,14 @@ MK penciri universitas/fakultas dibuat oleh Tim Kurikulum unit pemiliknya. Prodi
 
    ![Peringatan satu MK sekali per kurikulum](aset/tk-penawaran-unik.png)
 
-### Set Koordinator MK (hanya prodi)
+### Koordinator MK pada Penawaran MK (hanya prodi)
 
-Menu ini ada tepat setelah Penawaran MK dan hanya memuat MK yang sudah ditawarkan di prodi Anda.
+Di halaman **Penawaran MK**, kolom *Mata kuliah* memuat baris `Koordinator: <nama>` (biru) atau `Koordinator: belum ada` (merah). Klik tombol **▸** di sebelahnya untuk membuka pilihan koordinator.
 
 - **Koordinator bawaan:** bila Tim Kurikulum fakultas atau universitas sudah menunjuk koordinator di MK-nya, penawaran prodi Anda memakainya. Prodi hanya membaca CPMK, Sub-CPMK, dan asesmen bersama itu.
-- **Tunjuk koordinator sendiri:** pilih dosen. Sistem membuat salinan MK milik prodi dengan CPMK, Sub-CPMK, pemetaan CPL-MK, dan asesmen **kosong**, yang disusun ulang oleh koordinator pilihan Anda. Untuk MK milik prodi sendiri, aksi ini hanya mengisi koordinator.
-- **Pakai koordinator bawaan:** mengembalikan penawaran ke MK induk dan menghapus salinan beserta isinya.
-- Penawaran yang sudah punya kelas tidak bisa dialihkan. Jalankan **Reset data kelas** lebih dulu (kelas, peserta, dan nilai ikut terhapus); mengganti koordinator pada salinan yang sudah ada tetap bisa kapan saja.
+- **Memilih dosen lain** pada MK milik fakultas atau universitas membuat salinan MK milik prodi dengan CPMK, Sub-CPMK, pemetaan CPL-MK, dan asesmen **kosong**; sistem meminta konfirmasi lebih dulu. Pada MK milik prodi sendiri atau penawaran yang sudah memakai salinan, pilihan langsung tersimpan.
+- **Koordinator bawaan (pilihan paling atas):** mengembalikan penawaran ke MK induk dan menghapus salinan beserta isinya.
+- Penawaran yang sudah punya kelas tidak bisa dialihkan. Pakai **Reset data kelas** di akordeon yang sama lebih dulu (kelas, peserta, dan nilai ikut terhapus).
 
 ## 7. Matriks pemetaan
 

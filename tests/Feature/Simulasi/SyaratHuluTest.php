@@ -243,5 +243,5 @@ it('keterangan koordinator dihitung dari penawaran: salinan berkoordinator dan M
         ->firstWhere('judul', '1 mata kuliah belum punya Koordinator MK');
 
     expect($judul)->toContain('1 mata kuliah belum punya Koordinator MK')
-        ->and($butir['langkah'])->toContain('Set Koordinator MK');
+        ->and($butir['langkah'])->toContain('Penawaran MK');
 });

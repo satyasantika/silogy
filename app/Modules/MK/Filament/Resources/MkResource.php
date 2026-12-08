@@ -168,7 +168,7 @@ class MkResource extends Resource
                         Select::make('koordinator_mk_id')
                             ->label('Koordinator MK')
                             ->helperText(fn (?Mk $record): string => $record?->adalahSalinan()
-                                ? 'Koordinator salinan MK diatur lewat menu Set Koordinator MK.'
+                                ? 'Koordinator salinan MK diatur lewat Penawaran MK (klik ▸ pada kolom Mata kuliah).'
                                 : 'Pilih dari dosen pengampu. Menetapkan koordinator otomatis memberi role Koordinator Mata Kuliah.')
                             ->options(fn (): array => static::koordinatorMkOptions())
                             ->searchable()
