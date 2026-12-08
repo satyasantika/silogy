@@ -7,7 +7,7 @@ Koordinator Mata Kuliah menurunkan CPL menjadi **CPMK**, **Sub-CPMK**, dan **Ase
 
 ## Siapa Anda
 
-Anda ditetapkan sebagai **Koordinator MK** pada form Mata Kuliah oleh Tim Kurikulum. Tanpa itu, daftar MK Anda kosong. Satu orang boleh mengoordinasikan beberapa MK; kerjakan satu MK pada satu waktu.
+Anda ditetapkan sebagai **Koordinator MK** oleh Tim Kurikulum, lewat form Mata Kuliah (koordinator bawaan) atau lewat link Koordinator di halaman Penawaran MK prodi. Tanpa itu, daftar MK Anda kosong. Satu orang boleh mengoordinasikan beberapa MK; kerjakan satu MK pada satu waktu.
 
 ![Daftar MK yang dikoordinasikan](aset/km-siapa.png)
 
@@ -37,7 +37,11 @@ Cara masuk dan pilih peran ada di [indeks panduan](00-README.md).
 
    ![Pilih semester](aset/km-pilih-semester.png)
 
-Jika daftar MK kosong: hubungi Tim Kurikulum agar nama Anda diisi pada kolom Koordinator MK.
+Jika daftar MK kosong: hubungi Tim Kurikulum agar nama Anda ditunjuk sebagai koordinator (di form MK atau di Penawaran MK).
+
+**Dua jenis penunjukan, dua perilaku:**
+- **Koordinator bawaan** (ditunjuk Tim Kurikulum pemilik MK, mis. fakultas atau universitas): Anda menyusun CPMK, Sub-CPMK, dan asesmen yang dipakai bersama semua prodi. Prodi lain yang memakai koordinator bawaan hanya membacanya.
+- **Koordinator penawaran prodi** (ditunjuk Tim Kurikulum prodi untuk penawaran tertentu): MK Anda adalah salinan milik prodi dengan CPMK, Sub-CPMK, pemetaan CPL-MK, dan asesmen **kosong**. Susun semuanya dari awal; set bersama milik fakultas atau universitas tidak ikut berubah.
 
 ## Pakai ulang atau susun baru
 
@@ -169,7 +173,7 @@ Jangan dipegang jika nilai semester itu sudah final, kecuali Tim Kurikulum memin
 
 | Gejala | Penyebab lazim | Yang dilakukan |
 |--------|----------------|----------------|
-| 403 / akses ditolak di CPMK | MK belum dipilih, atau Anda bukan koordinator MK itu | Kembali ke Mata Kuliah; minta Tim Kurikulum mengisi koordinator |
+| 403 / akses ditolak di CPMK | MK belum dipilih, atau Anda bukan koordinator MK itu | Kembali ke Mata Kuliah; minta Tim Kurikulum menunjuk koordinator (form MK atau Penawaran MK) |
 | Tombol **+**/Impor massal hilang / form terkunci | Semester sudah punya CPMK tanpa izin ubah, atau usulan masih Diajukan | Ajukan perubahan atau tunggu keputusan |
 | Pakai ulang: baris Harus baru | Induknya (CPMK / Sub-CPMK) belum berlaku di semester ini | Pakai ulang / susun induknya dulu |
 | Dosen tidak bisa Input Nilai | Total asesmen bukan 100%, atau dosen belum pengampu | Perbaiki bobot; minta Admin Prodi menugaskan pengampu |

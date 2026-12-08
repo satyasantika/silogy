@@ -131,7 +131,7 @@ Menu hilang jika kurikulum terpilih bukan prodi, atau status tim kurikulum Anda 
 
    ![Formulir mata kuliah](aset/tk-mk-form.png)
 
-2. Isi **Koordinator MK** dari daftar dosen. Pilihan ini memberi role Koordinator Mata Kuliah — tanpa ini koordinator tidak punya menu CPMK untuk MK tersebut.
+2. Isi **Koordinator MK** dari daftar dosen. Pilihan ini memberi role Koordinator Mata Kuliah — tanpa ini koordinator tidak punya menu CPMK untuk MK tersebut. Untuk MK milik fakultas atau universitas, ini menjadi **koordinator bawaan**; prodi yang menawarkan MK itu bisa memakainya atau menunjuk koordinator sendiri di Penawaran MK (lihat bagian 6).
 
    ![Pilih Koordinator MK](aset/tk-mk-koordinator.png)
 
@@ -232,7 +232,7 @@ Di daftar Profil, CPL, BoK, dan MK tersedia dua cara mengisi: tombol bulat **+**
 |--------|----------------|----------------|
 | Profil Lulusan / Penawaran MK tidak ada | Kurikulum terpilih bukan prodi, atau status tim kurikulum di fakultas | Pilih kurikulum prodi, atau minta Admin mengaktifkan status di prodi |
 | Daftar CPL/MK kosong | Belum memilih kurikulum | Klik kurikulum yang benar |
-| Koordinator tidak bisa buka CPMK | Kolom Koordinator MK kosong | Isi Koordinator MK di form MK |
+| Koordinator tidak bisa buka CPMK | Koordinator MK belum ditunjuk (baris `Koordinator: belum ada`) | Isi di form MK (koordinator bawaan), atau klik link Koordinator pada kolom Mata kuliah di Penawaran MK |
 | Matriks CPL↔MK kosong | MK belum ditawarkan di prodi | Isi Penawaran MK |
 | Usulan tidak bisa disetujui | Anda pengusulnya, atau sudah diputus | Minta anggota tim lain meninjau |
 
