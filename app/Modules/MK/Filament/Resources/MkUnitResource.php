@@ -37,6 +37,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -119,7 +120,7 @@ class MkUnitResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with(['mk.academicUnit', 'academicUnit']);
+        $query = parent::getEloquentQuery()->with(['mk.academicUnit', 'mk.koordinatorMk', 'mk.mkInduk.koordinatorMk', 'academicUnit']);
         $user = Auth::user();
 
         if (! $user instanceof User) {
@@ -193,6 +194,8 @@ class MkUnitResource extends Resource
 
                         Select::make('mk_id')
                             ->label('Mata kuliah')
+                            ->disabled(fn (?MkUnit $record): bool => $record !== null)
+                            ->dehydrated()
                             ->helperText('Termasuk MK penciri universitas/fakultas dari unit induk.')
                             ->options(fn (Get $get): array => static::adaptableMkOptions($get('academic_unit_id')))
                             ->searchable()
@@ -257,7 +260,10 @@ class MkUnitResource extends Resource
                             'study_program' => 'success',
                             default => 'gray',
                         }),
-                    TextColumn::make('mk.nama')->label('Mata kuliah')->searchable(),
+                    ViewColumn::make('mk.nama')
+                        ->label('Mata kuliah')
+                        ->searchable()
+                        ->view('filament.modules.mk.partials.mk-unit-koordinator-sel'),
                     TextColumn::make('kode')->label('Kode')->sortable(),
                     TextColumn::make('semester_ke')->label('Semester ke-')->sortable(),
                     TextColumn::make('jumlah_mahasiswa_kontrak')
