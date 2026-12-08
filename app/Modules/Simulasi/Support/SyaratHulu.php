@@ -269,7 +269,7 @@ final class SyaratHulu
             "{$jumlah} mata kuliah belum punya Koordinator MK",
             'Peran Koordinator MK baru melihat sebuah MK setelah namanya ditunjuk. Tanpa itu, langkah CPMK, Sub-CPMK, dan asesmen tidak bisa dimulai.',
             self::TIM_KURIKULUM,
-            'Buka Penawaran MK → klik ▸ pada kolom Mata kuliah → pilih koordinator.',
+            'Buka Penawaran MK → klik link Koordinator pada kolom Mata kuliah → pilih koordinator di modal.',
         )];
     }
 

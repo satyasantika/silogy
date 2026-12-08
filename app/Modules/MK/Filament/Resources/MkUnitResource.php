@@ -10,13 +10,16 @@ use App\Modules\Kurikulum\Filament\Support\Concerns\HasKurikulumTerpilihFilter;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasTimKurikulumUnitScope;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\Kurikulum\Support\KurikulumTerpilih;
+use App\Modules\MK\Exceptions\PenunjukanKoordinatorDitolak;
 use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\CreateMkUnit;
 use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\EditMkUnit;
 use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\ListMkUnits;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Policies\MkUnitPolicy;
+use App\Modules\MK\Services\MkUnitResetService;
 use App\Modules\MK\Services\MkUnitTarikKontrakService;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use App\Modules\MK\Support\PenawaranMkScope;
 use App\Modules\MK\Support\SemesterKontrakPenawaran;
 use App\Support\Filament\DelegasiMenu;
@@ -263,6 +266,7 @@ class MkUnitResource extends Resource
                     ViewColumn::make('mk.nama')
                         ->label('Mata kuliah')
                         ->searchable()
+                        ->disabledClick()
                         ->view('filament.modules.mk.partials.mk-unit-koordinator-sel'),
                     TextColumn::make('kode')->label('Kode')->sortable(),
                     TextColumn::make('semester_ke')->label('Semester ke-')->sortable(),
@@ -283,6 +287,7 @@ class MkUnitResource extends Resource
                 ->filtersFormColumns(1)
                 ->deferFilters(false)
                 ->recordActions([
+                    static::makeAturKoordinatorAction(),
                     static::makeTarikKontrakAction(),
                 ]),
             fn (Builder $query, Kurikulum $kurikulum): Builder => static::withJumlahMahasiswaKontrak(
@@ -390,6 +395,112 @@ class MkUnitResource extends Resource
     /**
      * Aksi tarik kontrak dengan modal konfirmasi pratinjau (pola /peserta-kelas).
      */
+    /**
+     * Modal set/ganti koordinator, dibuka dari link "Koordinator: …" pada kolom
+     * Mata kuliah (tombolnya sendiri disembunyikan dari kolom aksi). Nilai
+     * "bawaan" mengembalikan penawaran ke MK induk; selain itu id dosen.
+     */
+    protected static function makeAturKoordinatorAction(): Action
+    {
+        return Action::make('aturKoordinator')
+            ->label('Atur koordinator')
+            ->extraAttributes(['style' => 'display:none'])
+            ->modalHeading(fn (?MkUnit $record): string => 'Koordinator MK — '.($record?->mk->nama ?? 'mata kuliah'))
+            ->modalDescription(function (?MkUnit $record): string {
+                if (! $record instanceof MkUnit) {
+                    return '';
+                }
+
+                $layanan = app(PenunjukanKoordinatorMkService::class);
+                $teks = "Penawaran {$record->kode}. ";
+
+                if (! $layanan->akanMembuatSalinan($record)) {
+                    return $teks.'Hanya mengganti koordinator; CPMK, Sub-CPMK, dan asesmen tidak berubah.';
+                }
+
+                $teks .= 'Memilih dosen membuat salinan MK milik prodi: CPMK, Sub-CPMK, asesmen, pemetaan CPL-MK, dan capaian CPL penawaran ini akan kosong sampai disusun ulang.';
+                $ringkasan = app(MkUnitResetService::class)->ringkasan($record);
+
+                if ($ringkasan['kelas'] > 0) {
+                    $teks .= " Penawaran ini punya {$ringkasan['kelas']} kelas, {$ringkasan['mahasiswa']} mahasiswa, dan {$ringkasan['nilai']} nilai: reset data kelas lebih dulu.";
+                }
+
+                return $teks;
+            })
+            ->modalSubmitActionLabel('Simpan')
+            ->visible(fn (?MkUnit $record): bool => $record instanceof MkUnit
+                && (auth()->user()?->can('update', $record) ?? false))
+            ->fillForm(function (?MkUnit $record): array {
+                $mk = $record?->mk;
+
+                return ['koordinator' => static::bolehBawaan($record) ? 'bawaan' : ($mk->koordinator_mk_id ?? '')];
+            })
+            ->schema(fn (?MkUnit $record): array => [
+                Select::make('koordinator')
+                    ->label('Koordinator MK')
+                    ->options(function () use ($record): array {
+                        $opsi = MkResource::koordinatorMkOptions();
+
+                        if (! static::bolehBawaan($record)) {
+                            return $opsi;
+                        }
+
+                        $induk = $record?->mk?->adalahSalinan() ? $record->mk->mkInduk : $record?->mk;
+                        $nama = $induk?->koordinatorMk->full_name ?? 'belum ada';
+
+                        return ['bawaan' => "Koordinator bawaan ({$nama})"] + $opsi;
+                    })
+                    ->searchable()
+                    ->required(),
+            ])
+            ->extraModalFooterActions(fn (?MkUnit $record): array => $record instanceof MkUnit
+                && app(MkUnitResetService::class)->adaData($record)
+                ? [
+                    Action::make('resetDataKelas')
+                        ->label('Reset data kelas')
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('Reset data kelas penawaran ini?')
+                        ->modalDescription(function () use ($record): string {
+                            $r = app(MkUnitResetService::class)->ringkasan($record);
+
+                            return "Menghapus {$r['kelas']} kelas, {$r['mahasiswa']} mahasiswa, dan {$r['nilai']} nilai penawaran ini. Tidak bisa dibatalkan.";
+                        })
+                        ->cancelParentActions()
+                        ->action(function () use ($record): void {
+                            app(MkUnitResetService::class)->reset($record);
+
+                            Notification::make()->title('Data kelas penawaran direset.')->success()->send();
+                        }),
+                ]
+                : [])
+            ->action(function (MkUnit $record, array $data): void {
+                $nilai = (string) ($data['koordinator'] ?? '');
+                $layanan = app(PenunjukanKoordinatorMkService::class);
+
+                try {
+                    if ($nilai === 'bawaan') {
+                        $layanan->pakaiBawaan($record);
+                    } elseif (filled($nilai)) {
+                        $layanan->tunjukSendiri($record, $nilai);
+                    }
+                } catch (PenunjukanKoordinatorDitolak $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title('Koordinator MK disimpan.')->success()->send();
+            });
+    }
+
+    protected static function bolehBawaan(?MkUnit $mkUnit): bool
+    {
+        $mk = $mkUnit?->mk;
+
+        return $mk !== null && ($mk->adalahSalinan() || $mk->academic_unit_id !== $mkUnit->academic_unit_id);
+    }
+
     protected static function makeTarikKontrakAction(): Action
     {
         return Action::make('tarikKontrak')

@@ -14,6 +14,7 @@ use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Database\Seeders\AcademicUnitSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SemesterSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -51,10 +52,12 @@ function tambahKelasUnit(MkUnit $mkUnit): KelasMk
     ]);
 }
 
-it('baris koordinator menulis nama berteks biru dan belum ada berteks merah', function () {
+it('baris koordinator berupa link ke modal, berteks biru atau merah, tanpa akordeon', function () {
     Livewire::test(ListMkUnits::class)
         ->assertSee('Koordinator: belum ada')
-        ->assertSeeHtml('silogy-teks-galat');
+        ->assertSeeHtml('silogy-teks-galat')
+        ->assertSeeHtml("mountTableAction('aturKoordinator'")
+        ->assertDontSee('▸');
 
     $this->induk->update(['koordinator_mk_id' => $this->dosenA->id]);
 
@@ -63,31 +66,16 @@ it('baris koordinator menulis nama berteks biru dan belum ada berteks merah', fu
         ->assertSeeHtml('silogy-aksen-biru');
 });
 
-it('segitiga membuka dan menutup akordeon berisi pilihan dosen', function () {
+it('modal menyebut nama mata kuliah dan memperingatkan salinan pada mk induk', function () {
     Livewire::test(ListMkUnits::class)
-        ->assertSet('koordinatorTerbukaId', null)
-        ->call('toggleKoordinator', $this->mkUnit->id)
-        ->assertSet('koordinatorTerbukaId', $this->mkUnit->id)
-        ->assertSee('Koordinator bawaan')
-        ->call('toggleKoordinator', $this->mkUnit->id)
-        ->assertSet('koordinatorTerbukaId', null);
+        ->mountTableAction('aturKoordinator', $this->mkUnit)
+        ->assertMountedActionModalSee('Pendidikan Pancasila')
+        ->assertMountedActionModalSee('akan kosong');
 });
 
-it('pilihan pertama pada mk induk meminta konfirmasi dan belum menyimpan', function () {
+it('memilih dosen pada mk induk membuat salinan dengan koordinator pilihan', function () {
     Livewire::test(ListMkUnits::class)
-        ->call('pilihKoordinator', $this->mkUnit->id, $this->dosenB->id)
-        ->assertActionMounted('konfirmasiSalinan');
-
-    expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
-        ->and($this->induk->salinans()->count())->toBe(0);
-});
-
-it('konfirmasi membuat salinan dengan koordinator pilihan', function () {
-    Livewire::test(ListMkUnits::class)
-        ->callAction('konfirmasiSalinan', arguments: [
-            'mkUnitId' => $this->mkUnit->id,
-            'koordinatorId' => $this->dosenB->id,
-        ])
+        ->callTableAction('aturKoordinator', $this->mkUnit, ['koordinator' => $this->dosenB->id])
         ->assertNotified();
 
     $salinan = $this->mkUnit->fresh()->mk;
@@ -96,23 +84,27 @@ it('konfirmasi membuat salinan dengan koordinator pilihan', function () {
         ->and($salinan->koordinator_mk_id)->toBe($this->dosenB->id);
 });
 
-it('mengganti koordinator pada salinan langsung tersimpan tanpa konfirmasi', function () {
+it('modal pada salinan tidak memperingatkan dan mengganti koordinator langsung', function () {
     $salinan = app(PenunjukanKoordinatorMkService::class)->tunjukSendiri($this->mkUnit, $this->dosenB->id);
 
     Livewire::test(ListMkUnits::class)
-        ->call('pilihKoordinator', $this->mkUnit->id, $this->dosenA->id)
-        ->assertActionNotMounted('konfirmasiSalinan');
+        ->mountTableAction('aturKoordinator', $this->mkUnit->fresh())
+        ->assertMountedActionModalDontSee('akan kosong')
+        ->setTableActionData(['koordinator' => $this->dosenA->id])
+        ->callMountedTableAction();
 
     expect($salinan->fresh()->koordinator_mk_id)->toBe($this->dosenA->id);
 });
 
-it('mk milik prodi sendiri langsung tersimpan tanpa konfirmasi', function () {
+it('mk milik prodi sendiri tidak memperingatkan dan langsung tersimpan', function () {
     $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create(['koordinator_mk_id' => null]);
     $unitProdi = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
 
     Livewire::test(ListMkUnits::class)
-        ->call('pilihKoordinator', $unitProdi->id, $this->dosenB->id)
-        ->assertActionNotMounted('konfirmasiSalinan');
+        ->mountTableAction('aturKoordinator', $unitProdi)
+        ->assertMountedActionModalDontSee('akan kosong')
+        ->setTableActionData(['koordinator' => $this->dosenB->id])
+        ->callMountedTableAction();
 
     expect($mkProdi->fresh()->koordinator_mk_id)->toBe($this->dosenB->id)
         ->and($unitProdi->fresh()->mk_id)->toBe($mkProdi->id);
@@ -121,7 +113,8 @@ it('mk milik prodi sendiri langsung tersimpan tanpa konfirmasi', function () {
 it('pilihan bawaan mengembalikan penawaran ke induk', function () {
     $salinan = app(PenunjukanKoordinatorMkService::class)->tunjukSendiri($this->mkUnit, $this->dosenB->id);
 
-    Livewire::test(ListMkUnits::class)->call('pilihKoordinator', $this->mkUnit->id, 'bawaan');
+    Livewire::test(ListMkUnits::class)
+        ->callTableAction('aturKoordinator', $this->mkUnit->fresh(), ['koordinator' => 'bawaan']);
 
     expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
         ->and(Mk::query()->find($salinan->id))->toBeNull();
@@ -131,43 +124,56 @@ it('penawaran berkelas menolak pengalihan dengan notifikasi dan data utuh', func
     tambahKelasUnit($this->mkUnit);
 
     Livewire::test(ListMkUnits::class)
-        ->callAction('konfirmasiSalinan', arguments: [
-            'mkUnitId' => $this->mkUnit->id,
-            'koordinatorId' => $this->dosenB->id,
-        ])
+        ->callTableAction('aturKoordinator', $this->mkUnit, ['koordinator' => $this->dosenB->id])
         ->assertNotified();
 
     expect($this->mkUnit->fresh()->mk_id)->toBe($this->induk->id)
         ->and($this->induk->salinans()->count())->toBe(0);
 });
 
-it('memanggil method untuk penawaran prodi lain ditolak dan tidak mengubah data', function () {
-    $prodiLain = AcademicUnit::factory()->studyProgram($this->fakultas)->create();
-    $kurLain = Kurikulum::query()->create(['academic_unit_id' => $prodiLain->id, 'nama' => 'Kur Lain', 'tahun' => 2026, 'is_active' => true]);
-    $unitLain = MkUnit::factory()->forMk($this->induk)->forKurikulum($kurLain)->create();
-
+it('tombol reset data kelas di modal hanya muncul bila ada kelas', function () {
     Livewire::test(ListMkUnits::class)
-        ->call('pilihKoordinator', $unitLain->id, $this->dosenB->id)
-        ->assertForbidden();
-
-    expect($unitLain->fresh()->mk_id)->toBe($this->induk->id)
-        ->and($this->induk->salinans()->count())->toBe(0);
-});
-
-it('reset data kelas menghapus kelas setelah konfirmasi dan hanya muncul bila ada kelas', function () {
-    Livewire::test(ListMkUnits::class)
-        ->call('toggleKoordinator', $this->mkUnit->id)
-        ->assertDontSee('Reset data kelas');
+        ->mountTableAction('aturKoordinator', $this->mkUnit)
+        ->assertMountedActionModalDontSee('Reset data kelas');
 
     tambahKelasUnit($this->mkUnit);
 
     Livewire::test(ListMkUnits::class)
-        ->call('toggleKoordinator', $this->mkUnit->id)
-        ->assertSee('Reset data kelas')
-        ->callAction('resetDataKelas', arguments: ['mkUnitId' => $this->mkUnit->id])
+        ->mountTableAction('aturKoordinator', $this->mkUnit)
+        ->assertMountedActionModalSee('Reset data kelas');
+});
+
+it('tombol reset data kelas di modal menghapus kelas penawaran setelah konfirmasi', function () {
+    tambahKelasUnit($this->mkUnit);
+
+    Livewire::test(ListMkUnits::class)
+        ->callAction([
+            TestAction::make('aturKoordinator')->table($this->mkUnit),
+            TestAction::make('resetDataKelas'),
+        ])
         ->assertNotified();
 
     expect(KelasMk::query()->where('mk_unit_id', $this->mkUnit->id)->count())->toBe(0);
+});
+
+it('aksi pada penawaran prodi lain tidak bisa dijalankan dan data utuh', function () {
+    $prodiLain = AcademicUnit::factory()->studyProgram($this->fakultas)->create();
+    $kurLain = Kurikulum::query()->create(['academic_unit_id' => $prodiLain->id, 'nama' => 'Kur Lain', 'tahun' => 2026, 'is_active' => true]);
+    $unitLain = MkUnit::factory()->forMk($this->induk)->forKurikulum($kurLain)->create();
+
+    $gagal = false;
+
+    try {
+        Livewire::test(ListMkUnits::class)
+            ->callTableAction('aturKoordinator', $unitLain, ['koordinator' => $this->dosenB->id]);
+    } catch (Throwable) {
+        $gagal = true;
+    }
+
+    expect($gagal)->toBeTrue();
+
+    expect($unitLain->fresh()->mk_id)->toBe($this->induk->id)
+        ->and($this->induk->salinans()->count())->toBe(0);
 });
 
 it('field mk_id pada edit penawaran terkunci', function () {

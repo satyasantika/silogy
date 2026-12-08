@@ -157,12 +157,12 @@ MK penciri universitas/fakultas dibuat oleh Tim Kurikulum unit pemiliknya. Prodi
 
 ### Koordinator MK pada Penawaran MK (hanya prodi)
 
-Di halaman **Penawaran MK**, kolom *Mata kuliah* memuat baris `Koordinator: <nama>` (biru) atau `Koordinator: belum ada` (merah). Klik tombol **▸** di sebelahnya untuk membuka pilihan koordinator.
+Di halaman **Penawaran MK**, kolom *Mata kuliah* memuat baris `Koordinator: <nama>` (biru) atau `Koordinator: belum ada` (merah). Klik link itu untuk membuka modal *Koordinator MK — <nama mata kuliah>* berisi pilihan koordinator.
 
 - **Koordinator bawaan:** bila Tim Kurikulum fakultas atau universitas sudah menunjuk koordinator di MK-nya, penawaran prodi Anda memakainya. Prodi hanya membaca CPMK, Sub-CPMK, dan asesmen bersama itu.
 - **Memilih dosen lain** pada MK milik fakultas atau universitas membuat salinan MK milik prodi dengan CPMK, Sub-CPMK, pemetaan CPL-MK, dan asesmen **kosong**; sistem meminta konfirmasi lebih dulu. Pada MK milik prodi sendiri atau penawaran yang sudah memakai salinan, pilihan langsung tersimpan.
-- **Koordinator bawaan (pilihan paling atas):** mengembalikan penawaran ke MK induk dan menghapus salinan beserta isinya.
-- Penawaran yang sudah punya kelas tidak bisa dialihkan. Pakai **Reset data kelas** di akordeon yang sama lebih dulu (kelas, peserta, dan nilai ikut terhapus).
+- **Koordinator bawaan (pilihan paling atas di modal):** mengembalikan penawaran ke MK induk dan menghapus salinan beserta isinya.
+- Penawaran yang sudah punya kelas tidak bisa dialihkan. Pakai **Reset data kelas** di modal yang sama lebih dulu (kelas, peserta, dan nilai ikut terhapus).
 
 ## 7. Matriks pemetaan
 
