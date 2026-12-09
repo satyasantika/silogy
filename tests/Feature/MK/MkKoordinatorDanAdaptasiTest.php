@@ -260,11 +260,18 @@ it('pratinjau adaptasi membaca mk sumber dan menampilkan tombol adaptasi', funct
     $this->actingAs(buatTimkurProdi($this->prodi));
     KurikulumTerpilih::set($kurikulumProdi->id);
 
-    Livewire::test(ListMkUnits::class)
+    $halaman = Livewire::test(ListMkUnits::class)
         ->mountAction('adaptasiMkMassal')
-        ->assertMountedActionModalSee('Pendidikan Kewarganegaraan')
-        ->assertMountedActionModalSee('Adaptasi sekarang')
-        ->assertMountedActionModalDontSee('Tindakan untuk data duplikat');
+        ->set('mountedActions.0.data.kurikulum_univ_id', $kurikulumUniv->id);
+
+    // forceRender() membuat response set() berupa 'html' penuh, bukan partial
+    // 'action-modals.*' yang dibaca assertMountedActionModalSee().
+    $html = $halaman->effects['html'] ?? '';
+
+    expect($html)
+        ->toContain('Pendidikan Kewarganegaraan')
+        ->toContain('Adaptasi sekarang')
+        ->not->toContain('Tindakan untuk data duplikat');
 });
 
 it('pilihan tindakan duplikat muncul bila mk sumber sudah pernah ditawarkan', function () {
@@ -292,11 +299,14 @@ it('pilihan tindakan duplikat muncul bila mk sumber sudah pernah ditawarkan', fu
     $this->actingAs(buatTimkurProdi($this->prodi));
     KurikulumTerpilih::set($kurikulumProdi->id);
 
-    Livewire::test(ListMkUnits::class)
+    $halaman = Livewire::test(ListMkUnits::class)
         ->mountAction('adaptasiMkMassal')
-        ->assertMountedActionModalSee('Tindakan untuk data duplikat')
-        ->assertMountedActionModalSee('Nasib duplikat mengikuti pilihan di bawah')
-        ->assertMountedActionModalSee('Adaptasi sekarang');
+        ->set('mountedActions.0.data.kurikulum_univ_id', $kurikulumUniv->id);
+
+    expect($halaman->effects['html'] ?? '')
+        ->toContain('Tindakan untuk data duplikat')
+        ->toContain('Nasib duplikat mengikuti pilihan di bawah')
+        ->toContain('Adaptasi sekarang');
 });
 
 it('pratinjau adaptasi memuat ulang html penuh saat sumber diubah setelah mount (bukan partial yang tidak match)', function () {
@@ -352,7 +362,9 @@ it('mengosongkan pilihan sumber menghilangkan mk sumber itu dari pratinjau', fun
 
     $halaman = Livewire::test(ListMkUnits::class)
         ->mountAction('adaptasiMkMassal')
-        ->assertMountedActionModalSee('MK Harus Hilang');
+        ->set('mountedActions.0.data.kurikulum_univ_id', $kurikulumUniv->id);
+
+    expect($halaman->effects['html'] ?? '')->toContain('MK Harus Hilang');
 
     $halaman->set('mountedActions.0.data.kurikulum_univ_id', null);
 
