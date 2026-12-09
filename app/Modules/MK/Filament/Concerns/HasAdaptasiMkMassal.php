@@ -470,8 +470,17 @@ trait HasAdaptasiMkMassal
         return app(AdaptasiMkMassalService::class)->kurikulumOptionsUntukAncestor($prodi, $unitType);
     }
 
+    /**
+     * Hanya sumber prodi yang terpilih otomatis. Universitas dan fakultas
+     * sengaja dikosongkan: tidak semua jenjang (PPG, S2, S3) menarik MK dari
+     * kedua level itu, jadi pengguna memilihnya sendiri.
+     */
     protected function adaptasiKurikulumDefault(string $unitType): ?string
     {
+        if ($unitType !== 'study_program') {
+            return null;
+        }
+
         $prodi = $this->adaptasiProdi();
 
         if (! $prodi instanceof AcademicUnit) {
