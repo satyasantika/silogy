@@ -18,6 +18,8 @@ use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Services\KoordinatorMkRoleSync;
 use App\Modules\MK\Services\MkUnitTarikKontrakService;
 use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
+use App\Modules\Penilaian\Models\Evaluasi;
+use App\Modules\Penilaian\Services\PenilaianDosenService;
 use Database\Seeders\AcademicUnitSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SemesterSeeder;
@@ -397,4 +399,24 @@ it('migrasi sinkron menyamakan pemetaan salinan lama dan membiarkan yang sudah d
         ->and(CplMk::query()->whereKey($dipakai->id)->exists())->toBeTrue()
         ->and(CplMk::query()->whereKey($bebas->id)->exists())->toBeFalse()
         ->and(CplMk::query()->where('mk_id', $salinan->id)->count())->toBe(3);
+});
+
+it('kelas pada salinan menyebut kendala asesmen yang spesifik, bukan sekadar menunggu', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $kelas = tambahKelas($this->mkUnit->fresh());
+    $kelas->update(['dosen_pengampu_id' => $this->dosenC->id]);
+
+    expect($kelas->fresh()->kendalaPenugasan())
+        ->toContain('Belum ada asesmen')
+        ->toContain('salinan prodi');
+
+    $evaluasi = Evaluasi::query()->firstOrCreate(['kode' => 'uts'], ['nama' => 'UTS']);
+    komponenUntukSemester($salinan->id, $kelas->semester_id, ['evaluasi_id' => $evaluasi->id, 'nama' => 'UTS', 'bobot' => 60]);
+
+    expect($kelas->fresh()->kendalaPenugasan())->toContain('60')->toContain('harus 100%');
+
+    $baris = PenilaianDosenService::barisKelasUntukUnit($this->prodi, $this->dosenC, $kelas->semester_id);
+
+    expect($baris->first()['asesmen_siap'])->toBeFalse()
+        ->and($baris->first()['kendala'])->toContain('harus 100%');
 });

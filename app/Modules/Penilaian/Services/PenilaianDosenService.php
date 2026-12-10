@@ -227,7 +227,7 @@ class PenilaianDosenService
                 fn (KomponenPenilaian $k): float => $k->bobotUntukSemester($semesterId),
             );
 
-            static::$cacheAsesmenSiap[$key] = (float) $totalBobot === 100.0
+            static::$cacheAsesmenSiap[$key] = abs((float) $totalBobot - 100.0) <= 0.005
                 && $grup->every(fn (KomponenPenilaian $k): bool => $k->subcpmkKomponens()
                     ->where('semester_id', $semesterId)
                     ->exists());
@@ -356,6 +356,7 @@ class PenilaianDosenService
      *     rata_rata: float|null,
      *     sudah_dinilai: bool,
      *     asesmen_siap: bool,
+     *     kendala: string|null,
      *     url_input: string,
      *     url_laporan: string
      * }>
@@ -386,6 +387,7 @@ class PenilaianDosenService
 
         return $kelasList->map(function (KelasMk $kelas): array {
             $ringkasan = static::ringkasanKelas($kelas);
+            $siap = static::asesmenSiapUntukKelas($kelas);
             $urlInput = InputNilai::getUrl(['kelas_mk_id' => $kelas->id]);
             $urlLaporan = $urlInput.(str_contains($urlInput, '?') ? '&' : '?').'tab=laporan';
 
@@ -397,7 +399,8 @@ class PenilaianDosenService
                 'jumlah_mahasiswa' => $ringkasan['jumlah_mahasiswa'],
                 'rata_rata' => $ringkasan['rata_rata'],
                 'sudah_dinilai' => $ringkasan['sudah_dinilai'],
-                'asesmen_siap' => static::asesmenSiapUntukKelas($kelas),
+                'asesmen_siap' => $siap,
+                'kendala' => $siap ? null : $kelas->kendalaPenugasan(),
                 'url_input' => $urlInput,
                 'url_laporan' => $urlLaporan,
             ];
@@ -428,9 +431,13 @@ class PenilaianDosenService
                 : static::tombolHapusKelasHtml($row['kelas_mk_id'], $row['kode_kelas']);
 
             if (! $row['asesmen_siap']) {
-                $status = '<span class="silogy-penilaian-prodi__status silogy-penilaian-prodi__status--wait">'
+                $status = '<span class="silogy-penilaian-prodi__status silogy-penilaian-prodi__status--wait"'
+                    .($row['kendala'] !== null ? ' title="'.e($row['kendala']).'"' : '').'>'
                     .'Menunggu persiapan asesmen MK oleh koordinator'
-                    .'</span>';
+                    .'</span>'
+                    .($row['kendala'] !== null
+                        ? '<small class="silogy-penilaian-prodi__kendala" style="display:block;margin-top:2px;opacity:.8;">'.e($row['kendala']).'</small>'
+                        : '');
                 $aksiUtama = '<span class="silogy-penilaian-prodi__aksi-disabled">—</span>';
                 $kodeCell = e($row['kode']);
                 $namaCell = e($row['nama_mk']);

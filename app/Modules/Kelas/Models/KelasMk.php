@@ -107,21 +107,33 @@ class KelasMk extends Model
      */
     public function penugasanSelesai(): bool
     {
-        $this->loadMissing('mkUnit');
+        return $this->kendalaPenugasan() === null;
+    }
 
-        $mkId = $this->mkUnit?->mk_id;
+    /**
+     * Alasan asesmen kelas ini belum siap dinilai, atau null bila sudah siap.
+     * Disebut spesifik (MK, semester, angka) supaya dosen dan koordinator tahu
+     * apa yang masih kurang, bukan sekadar "menunggu".
+     */
+    public function kendalaPenugasan(): ?string
+    {
+        $this->loadMissing(['mkUnit.mk', 'semester']);
 
-        if ($mkId === null) {
-            return false;
+        $mk = $this->mkUnit?->mk;
+
+        if ($mk === null) {
+            return 'Penawaran kelas ini belum terhubung ke mata kuliah.';
         }
 
         $semesterId = (string) $this->semester_id;
+        $semesterKode = (string) ($this->semester->kode ?? '—');
+        $namaMk = $mk->nama.($mk->adalahSalinan() ? ' (salinan prodi)' : '');
 
         // Bobot maupun pemetaan Sub-CPMK disaring per semester: satu Asesmen
         // boleh dipakai ulang di semester lain dengan bobot dan pemetaan
         // berbeda, jadi menghitung lintas semester akan salah.
         $komponens = KomponenPenilaian::query()
-            ->where('mk_id', $mkId)
+            ->where('mk_id', $mk->id)
             ->untukSemester($semesterId)
             ->withCount([
                 'subcpmkKomponens' => fn ($query) => $query->where('semester_id', $semesterId),
@@ -129,7 +141,8 @@ class KelasMk extends Model
             ->get();
 
         if ($komponens->isEmpty()) {
-            return false;
+            return "Belum ada asesmen untuk {$namaMk} pada semester {$semesterKode}. "
+                .'Koordinator menyusun asesmen pada MK dan semester ini.';
         }
 
         $totalBobot = $komponens->sum(
@@ -141,12 +154,21 @@ class KelasMk extends Model
         // 99.99999999999998 walau totalnya genuinely 100.00, sehingga
         // rencana yang sebenarnya sudah selesai bisa salah terblokir.
         if (abs((float) $totalBobot - 100.0) > 0.005) {
-            return false;
+            return 'Total bobot asesmen '.rtrim(rtrim(number_format((float) $totalBobot, 2, ',', ''), '0'), ',')
+                ."% pada semester {$semesterKode} (harus 100%).";
         }
 
-        return $komponens->every(
-            fn ($komponen): bool => $komponen->subcpmk_komponens_count > 0,
-        );
+        $belumDipetakan = $komponens
+            ->filter(fn ($komponen): bool => $komponen->subcpmk_komponens_count === 0)
+            ->map(fn (KomponenPenilaian $komponen): string => (string) ($komponen->kode ?: $komponen->nama))
+            ->values();
+
+        if ($belumDipetakan->isNotEmpty()) {
+            return 'Asesmen belum dipetakan ke Sub-CPMK pada semester '.$semesterKode.': '
+                .$belumDipetakan->implode(', ').'.';
+        }
+
+        return null;
     }
 
     /**
