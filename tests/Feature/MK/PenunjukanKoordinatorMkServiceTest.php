@@ -359,3 +359,42 @@ it('perintah sinkron melaporkan selisih lalu menyamakannya dengan --terapkan', f
     $this->artisan('mk:sinkron-pemetaan-salinan', ['--terapkan' => true])->assertSuccessful();
     expect(CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $baris->cpl_bok_id)->count())->toBe(1);
 });
+
+it('migrasi sinkron menyamakan pemetaan salinan lama dan membiarkan yang sudah dipakai cpmk', function () {
+    $barisA = pemetaanInduk($this, 'CPL-M1', 60);
+    $barisB = pemetaanInduk($this, 'CPL-M2', 40);
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    // Simulasi data lama yang menyimpang: A bobotnya beda, B hilang, ada pemetaan lebih (C dipakai CPMK, D tidak).
+    CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $barisA->cpl_bok_id)->update(['bobot' => 10]);
+    CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $barisB->cpl_bok_id)->delete();
+
+    $lebih = fn (string $kode) => CplMk::query()->create([
+        'mk_id' => $salinan->id,
+        'cpl_bok_id' => CplBok::query()->create([
+            'cpl_id' => Cpl::factory()->forKurikulum($this->kurFak)->create(['kode' => $kode])->id,
+            'bok_id' => Bok::factory()->forKurikulum($this->kurFak)->create()->id,
+            'bobot' => 100,
+        ])->id,
+        'bobot' => 5,
+    ]);
+    $dipakai = $lebih('CPL-M3');
+    $bebas = $lebih('CPL-M4');
+    MkCpmk::query()->create([
+        'cpl_mk_id' => $dipakai->id,
+        'cpmk_id' => Cpmk::query()->create(['mk_id' => $salinan->id, 'kode' => 'CPMK-M', 'deskripsi' => 'x'])->id,
+        'bobot' => 100,
+    ]);
+
+    $jalankan = fn () => (require database_path('migrations/2026_12_10_000003_sinkronkan_pemetaan_cpl_salinan_mk.php'))->up();
+    $jalankan();
+    $jalankan();
+
+    $bobot = fn ($cplBokId) => CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $cplBokId)->value('bobot');
+
+    expect((float) $bobot($barisA->cpl_bok_id))->toBe(60.0)
+        ->and((float) $bobot($barisB->cpl_bok_id))->toBe(40.0)
+        ->and(CplMk::query()->whereKey($dipakai->id)->exists())->toBeTrue()
+        ->and(CplMk::query()->whereKey($bebas->id)->exists())->toBeFalse()
+        ->and(CplMk::query()->where('mk_id', $salinan->id)->count())->toBe(3);
+});
