@@ -21,6 +21,8 @@ use App\Modules\Penilaian\Services\SubcpmkAsesmenPemetaanService;
 use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
+use App\Modules\MK\Services\SubcpmkResetService;
+use App\Support\Filament\HapusBarisAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -464,12 +466,25 @@ class SubcpmkResource extends Resource
             })
             ->recordActions([
                 EditAction::make(),
+                HapusBarisAction::make(
+                    'Sub-CPMK',
+                    fn (Subcpmk $record): ?string => app(SubcpmkResetService::class)->penghalangHapus($record, static::semesterBaris($record)),
+                    fn (Subcpmk $record) => app(SubcpmkResetService::class)->hapus($record, static::semesterBaris($record)),
+                ),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** Semester konteks baris: semester terpilih untuk MK pemilik Sub-CPMK. */
+    protected static function semesterBaris(Subcpmk $subcpmk): string
+    {
+        $mkId = $subcpmk->mkCpmk?->cpmk?->mk_id;
+
+        return (string) (SemesterTerpilih::currentId($mkId) ?? SemesterTerpilih::defaultId());
     }
 
     public static function getPages(): array

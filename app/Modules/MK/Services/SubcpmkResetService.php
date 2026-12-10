@@ -60,6 +60,32 @@ class SubcpmkResetService
     }
 
     /**
+     * Alasan satu Sub-CPMK belum boleh dihapus pada semester ini, atau null.
+     */
+    public function penghalangHapus(Subcpmk $subcpmk, string $semesterId): ?string
+    {
+        $terpetakan = $subcpmk->subcpmkKomponens()->where('semester_id', $semesterId)->exists();
+
+        return $terpetakan
+            ? 'Masih dipetakan ke asesmen pada semester ini. Lepas dari asesmen lebih dulu (Edit asesmen).'
+            : null;
+    }
+
+    public function hapus(Subcpmk $subcpmk, string $semesterId): void
+    {
+        DB::transaction(function () use ($subcpmk, $semesterId): void {
+            SubcpmkSemester::query()
+                ->where('subcpmk_id', $subcpmk->id)
+                ->where('semester_id', $semesterId)
+                ->delete();
+
+            if (! $subcpmk->semesters()->exists() && ! $subcpmk->subcpmkKomponens()->exists()) {
+                $subcpmk->delete();
+            }
+        });
+    }
+
+    /**
      * @return Builder<Subcpmk>
      */
     protected function scopedQuery(Mk $mk, string $semesterId): Builder

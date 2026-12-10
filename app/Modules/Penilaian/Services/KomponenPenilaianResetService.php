@@ -56,6 +56,32 @@ class KomponenPenilaianResetService
     }
 
     /**
+     * Alasan satu Asesmen belum boleh dihapus pada semester ini, atau null.
+     */
+    public function penghalangHapus(KomponenPenilaian $komponen, string $semesterId): ?string
+    {
+        $terpetakan = $komponen->subcpmkKomponens()->where('semester_id', $semesterId)->exists();
+
+        return $terpetakan
+            ? 'Masih dipetakan ke Sub-CPMK pada semester ini. Lepas pemetaannya lebih dulu (Edit asesmen).'
+            : null;
+    }
+
+    public function hapus(KomponenPenilaian $komponen, string $semesterId): void
+    {
+        DB::transaction(function () use ($komponen, $semesterId): void {
+            KomponenPenilaianSemester::query()
+                ->where('komponen_penilaian_id', $komponen->id)
+                ->where('semester_id', $semesterId)
+                ->delete();
+
+            if (! $komponen->semesters()->exists() && ! $komponen->subcpmkKomponens()->exists()) {
+                $komponen->delete();
+            }
+        });
+    }
+
+    /**
      * @return Builder<KomponenPenilaian>
      */
     protected function scopedQuery(Mk $mk, string $semesterId): Builder

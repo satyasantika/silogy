@@ -19,6 +19,8 @@ use App\Modules\MK\Support\PenawaranMkScope;
 use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
+use App\Modules\MK\Services\CpmkResetService;
+use App\Support\Filament\HapusBarisAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -224,6 +226,14 @@ class CpmkResource extends Resource
             $table
                 ->recordActions([
                     EditAction::make(),
+                    HapusBarisAction::make(
+                        'CPMK',
+                        fn (Cpmk $record): ?string => app(CpmkResetService::class)->penghalangHapus($record),
+                        fn (Cpmk $record) => app(CpmkResetService::class)->hapus(
+                            $record,
+                            (string) (SemesterTerpilih::currentId($record->mk_id) ?? SemesterTerpilih::defaultId()),
+                        ),
+                    ),
                 ])
                 ->toolbarActions([
                     BulkActionGroup::make([

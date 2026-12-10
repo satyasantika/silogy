@@ -23,6 +23,8 @@ use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
 use Filament\Actions\Action;
+use App\Modules\Penilaian\Services\KomponenPenilaianResetService;
+use App\Support\Filament\HapusBarisAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -351,6 +353,11 @@ class KomponenPenilaianResource extends Resource
             })
             ->recordActions([
                 EditAction::make(),
+                HapusBarisAction::make(
+                    'asesmen',
+                    fn (KomponenPenilaian $record): ?string => app(KomponenPenilaianResetService::class)->penghalangHapus($record, static::semesterBaris($record)),
+                    fn (KomponenPenilaian $record) => app(KomponenPenilaianResetService::class)->hapus($record, static::semesterBaris($record)),
+                ),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -507,6 +514,12 @@ class KomponenPenilaianResource extends Resource
         return [
             SubcpmkKomponenPenilaianRelationManager::class,
         ];
+    }
+
+    /** Semester konteks baris: semester terpilih untuk MK pemilik asesmen. */
+    protected static function semesterBaris(KomponenPenilaian $komponen): string
+    {
+        return (string) (SemesterTerpilih::currentId($komponen->mk_id) ?? SemesterTerpilih::defaultId());
     }
 
     public static function getPages(): array

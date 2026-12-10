@@ -56,6 +56,41 @@ class CpmkResetService
     }
 
     /**
+     * Alasan satu CPMK belum boleh dihapus, atau null bila boleh. Urutan
+     * pelepasan: Sub-CPMK dulu, lalu pemetaan CPL, baru CPMK.
+     */
+    public function penghalangHapus(Cpmk $cpmk): ?string
+    {
+        if ($cpmk->subcpmks()->exists()) {
+            return 'Masih punya Sub-CPMK. Hapus Sub-CPMK terkait lebih dulu.';
+        }
+
+        if ($cpmk->mkCpmks()->exists()) {
+            return 'Masih dipetakan ke CPL. Lepas pemetaan CPL lewat Edit lebih dulu.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Melepas lampiran semester; baris CPMK baru terhapus bila tidak lagi
+     * terlampir di semester mana pun (lihat reset()).
+     */
+    public function hapus(Cpmk $cpmk, string $semesterId): void
+    {
+        DB::transaction(function () use ($cpmk, $semesterId): void {
+            CpmkSemester::query()
+                ->where('cpmk_id', $cpmk->id)
+                ->where('semester_id', $semesterId)
+                ->delete();
+
+            if (! $cpmk->semesters()->exists() && ! $cpmk->mkCpmks()->exists()) {
+                $cpmk->delete();
+            }
+        });
+    }
+
+    /**
      * @return Builder<Cpmk>
      */
     protected function scopedQuery(Mk $mk, string $semesterId): Builder
