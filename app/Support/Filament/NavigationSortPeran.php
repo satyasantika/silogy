@@ -33,6 +33,7 @@ final class NavigationSortPeran
         'bok' => 40,
         'mata-kuliah' => 50,
         'penawaran-mk' => 60,
+        'reset-isian-mk' => 62,
         // Kotak masuk usulan CPMK: tepat di bawah Penawaran MK, sebelum Profil CPL.
         'usulan-perubahan-cpmk' => 65,
         'profil-cpl' => 70,
@@ -51,6 +52,7 @@ final class NavigationSortPeran
         'cpl' => 20,
         'bok' => 30,
         'mata-kuliah' => 40,
+        'reset-isian-mk' => 45,
         'cpl-bok' => 50,
         'cpl-mk' => 60,
         // Level non-prodi tidak punya Penawaran MK; usulan CPMK mengisi
