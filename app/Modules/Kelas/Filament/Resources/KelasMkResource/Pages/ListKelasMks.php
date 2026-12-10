@@ -13,6 +13,7 @@ use App\Modules\Kelas\Services\KelasMkJsonImportService;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use App\Support\Filament\Concerns\HasImporMassal;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -729,6 +730,10 @@ class ListKelasMks extends ListRecords
 
         if (! $mkUnit) {
             return ['status' => 'invalid', 'keterangan' => "Penawaran MK '{$data['kode_penawaran']}' tidak ditemukan pada unit yang dapat Anda kelola."];
+        }
+
+        if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangBuatKelas($mkUnit)) !== null) {
+            return ['status' => 'invalid', 'keterangan' => $penghalang];
         }
 
         foreach (['username_dosen', 'username_koordinator'] as $key) {

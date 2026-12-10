@@ -73,8 +73,10 @@ it('tunjuk sendiri membuat salinan dan mengalihkan penawaran', function () {
         ->and($salinan->id)->not->toBe($this->induk->id)
         ->and($salinan->mk_induk_id)->toBe($this->induk->id)
         ->and($salinan->koordinator_mk_id)->toBe($this->dosenB->id)
-        ->and($salinan->academic_unit_id)->toBe($this->prodi->id)
-        ->and($salinan->kurikulum_id)->toBe($this->kurProdi->id)
+        ->and($salinan->academic_unit_id)->toBe($this->induk->academic_unit_id)
+        ->and($salinan->kurikulum_id)->toBe($this->kurFak->id)
+        ->and($this->mkUnit->fresh()->academic_unit_id)->toBe($this->prodi->id)
+        ->and($this->mkUnit->fresh()->kurikulum_id)->toBe($this->kurProdi->id)
         ->and($salinan->state)->toBe('draft')
         ->and($salinan->nama)->toBe('Pendidikan Pancasila')
         ->and($salinan->sks)->toBe($this->induk->sks)
@@ -283,4 +285,15 @@ it('tarik kontrak sintesys ditolak dengan notifikasi informatif sebelum koordina
         ->and($hasil['judul'])->toContain('koordinator MK belum ditetapkan')
         ->and($hasil['pesan'])->toContain('Atur koordinator')
         ->and(KelasMk::query()->count())->toBe(0);
+});
+
+it('migrasi memulihkan cakupan salinan lama dari prodi ke unit asal', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $salinan->forceFill(['academic_unit_id' => $this->prodi->id, 'kurikulum_id' => $this->kurProdi->id])->save();
+
+    (require database_path('migrations/2026_12_10_000002_pulihkan_cakupan_salinan_mk_ke_unit_asal.php'))->up();
+
+    expect($salinan->fresh()->academic_unit_id)->toBe($this->induk->academic_unit_id)
+        ->and($salinan->fresh()->kurikulum_id)->toBe($this->kurFak->id)
+        ->and($this->mkUnit->fresh()->mk_id)->toBe($salinan->id);
 });

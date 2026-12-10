@@ -16,8 +16,10 @@ use Illuminate\Database\Eloquent\Model;
 class HapusBarisAction
 {
     /**
-     * @param  Closure(Model): ?string  $penghalang  alasan penolakan, null bila boleh
-     * @param  Closure(Model): void  $hapus
+     * @template TModel of Model
+     *
+     * @param  Closure(TModel): ?string  $penghalang  alasan penolakan, null bila boleh
+     * @param  Closure(TModel): void  $hapus
      */
     public static function make(string $entitas, Closure $penghalang, Closure $hapus): Action
     {

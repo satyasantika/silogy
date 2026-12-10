@@ -16,10 +16,12 @@ use App\Modules\Kelas\Policies\KelasMkPolicy;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasKurikulumTerpilihFilter;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use App\Modules\MK\Support\PenawaranMkScope;
 use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
+use Closure;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
@@ -34,6 +36,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
@@ -169,6 +172,18 @@ class KelasMkResource extends Resource
                             ->disabledOn('edit')
                             ->dehydrated()
                             ->columnSpanFull()
+                            ->rules([
+                                fn (?Model $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                                    $mkUnit = $record === null && filled($value) ? MkUnit::query()->find($value) : null;
+                                    $penghalang = $mkUnit instanceof MkUnit
+                                        ? app(PenunjukanKoordinatorMkService::class)->penghalangBuatKelas($mkUnit)
+                                        : null;
+
+                                    if ($penghalang !== null) {
+                                        $fail($penghalang);
+                                    }
+                                },
+                            ])
                             ->live()
                             ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
                                 if (filled($get('koordinator_mk_id'))) {

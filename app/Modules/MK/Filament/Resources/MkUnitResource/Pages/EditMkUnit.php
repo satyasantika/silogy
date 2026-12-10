@@ -226,9 +226,12 @@ class EditMkUnit extends BaseEditRecord
                 $status = $data['preview_status'] ?? null;
 
                 if ($status === 'ditunda') {
+                    /** @var MkUnit $mkUnit */
+                    $mkUnit = $this->getRecord();
+
                     Notification::make()
                         ->title('Tarik data ditunda: koordinator MK belum ditetapkan')
-                        ->body(app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($this->getRecord()) ?? '')
+                        ->body(app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($mkUnit) ?? '')
                         ->warning()
                         ->persistent()
                         ->send();

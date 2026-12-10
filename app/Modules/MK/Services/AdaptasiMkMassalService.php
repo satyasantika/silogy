@@ -380,6 +380,7 @@ class AdaptasiMkMassalService
 
             $mks = Mk::query()
                 ->where('kurikulum_id', $kurikulum->id)
+                ->whereNull('mk_induk_id')
                 ->where('is_active', true)
                 ->orderBy('nama')
                 ->get();

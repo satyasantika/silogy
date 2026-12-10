@@ -28,8 +28,15 @@ trait HasKoordinatorMkScope
 
         // Admin: seluruh MK pada unit dalam jangkauan penugasannya.
         if ($user->hasRole('Admin')) {
+            $unitIds = AcademicUnitScope::managedUnitIdsFor($user);
+
+            // Salinan MK bercakupan unit asal, tetapi disusun oleh prodi
+            // penawarnya: Admin prodi itu ikut mengelolanya.
             return Mk::query()
-                ->whereIn('academic_unit_id', AcademicUnitScope::managedUnitIdsFor($user))
+                ->whereIn('academic_unit_id', $unitIds)
+                ->orWhere(fn (Builder $salinan): Builder => $salinan
+                    ->whereNotNull('mk_induk_id')
+                    ->whereHas('mkUnits', fn (Builder $penawaran): Builder => $penawaran->whereIn('academic_unit_id', $unitIds)))
                 ->pluck('id');
         }
 
@@ -181,7 +188,18 @@ trait HasKoordinatorMkScope
         $mk = Mk::query()->with('academicUnit')->find($mkId);
         $unit = $mk?->academicUnit;
 
-        return $unit instanceof AcademicUnit
-            && AcademicUnitScope::userHasPivotToUnitOrAncestor($user, $unit);
+        if ($unit instanceof AcademicUnit && AcademicUnitScope::userHasPivotToUnitOrAncestor($user, $unit)) {
+            return true;
+        }
+
+        // Salinan: Admin prodi penawar ikut berhak walau cakupan MK-nya unit asal.
+        if ($mk === null || ! $mk->adalahSalinan()) {
+            return false;
+        }
+
+        return $mk->mkUnits()->with('academicUnit')->get()->contains(
+            fn ($penawaran): bool => $penawaran->academicUnit instanceof AcademicUnit
+                && AcademicUnitScope::userHasPivotToUnitOrAncestor($user, $penawaran->academicUnit),
+        );
     }
 }

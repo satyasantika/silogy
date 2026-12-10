@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Penunjukan koordinator MK per penawaran. Koordinator tetap disimpan di
  * mk.koordinator_mk_id; bila prodi memilih koordinator sendiri untuk MK milik
- * unit lain (fakultas/universitas), penawarannya dialihkan ke salinan MK milik
- * prodi: pemetaan CPL-MK diwariskan dari MK induk, sedangkan CPMK, Sub-CPMK, dan
+ * unit lain (fakultas/universitas), penawarannya dialihkan ke salinan MK yang
+ * tetap bercakupan unit asal: pemetaan CPL-MK diwariskan dari MK induk, sedangkan CPMK, Sub-CPMK, dan
  * asesmen mulai kosong untuk disusun prodi sendiri.
  */
 class PenunjukanKoordinatorMkService
@@ -135,11 +135,25 @@ class PenunjukanKoordinatorMkService
         }
 
         $mkUnit->loadMissing('mk');
-        $namaMk = $mkUnit->mk?->nama ?? 'mata kuliah ini';
+        $namaMk = $mkUnit->mk->nama;
 
         return "Penawaran {$mkUnit->kode} ({$namaMk}) memakai MK milik unit lain dan koordinatornya belum ditetapkan Tim Kurikulum. "
             .'Tarik data kelas dari Sintesys ditunda: begitu kelas ada, koordinator sendiri tidak bisa lagi ditetapkan tanpa mereset kelas dan nilai. '
             .'Minta Tim Kurikulum membuka Penawaran MK (/mk-units) → Atur koordinator, lalu pilih koordinator sendiri atau "Koordinator bawaan".';
+    }
+
+    /**
+     * Versi ringkas untuk jalur pembuatan kelas lain (set banyak, impor,
+     * input manual): cukup satu kalimat per baris, atau null bila boleh.
+     */
+    public function penghalangBuatKelas(MkUnit $mkUnit): ?string
+    {
+        if (! $this->perluKeputusanKoordinator($mkUnit)) {
+            return null;
+        }
+
+        return "Penawaran {$mkUnit->kode}: koordinator MK belum ditetapkan Tim Kurikulum (MK milik unit lain). "
+            .'Tetapkan di Penawaran MK → Atur koordinator, lalu ulangi; setelah kelas ada, koordinator sendiri tidak bisa lagi ditetapkan tanpa mereset kelas dan nilai.';
     }
 
     private function catatKeputusan(MkUnit $mkUnit): void
@@ -167,9 +181,13 @@ class PenunjukanKoordinatorMkService
 
     private function buatSalinan(Mk $induk, MkUnit $mkUnit, string $koordinatorId): Mk
     {
+        // Cakupan salinan tetap unit asal (fakultas/universitas) beserta
+        // kurikulumnya, sama seperti MK induk: pemetaan CPL-MK yang diwariskan
+        // merujuk CPL milik unit itu. Yang berpindah ke prodi hanya keputusan
+        // koordinator dan kebebasan menyusun CPMK, Sub-CPMK, dan asesmen.
         $salinan = Mk::query()->create([
-            'academic_unit_id' => $mkUnit->academic_unit_id,
-            'kurikulum_id' => $mkUnit->getAttribute('kurikulum_id'),
+            'academic_unit_id' => $induk->academic_unit_id,
+            'kurikulum_id' => $induk->getAttribute('kurikulum_id'),
             'mk_induk_id' => $induk->id,
             'koordinator_mk_id' => $koordinatorId,
             'state' => 'draft',

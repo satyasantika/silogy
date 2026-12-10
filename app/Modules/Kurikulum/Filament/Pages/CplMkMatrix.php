@@ -137,7 +137,9 @@ class CplMkMatrix extends Page
 
         return Mk::query()
             ->where(fn ($query) => $query
-                ->where('kurikulum_id', $kurikulum->id)
+                ->where(fn ($asal) => $asal
+                    ->where('kurikulum_id', $kurikulum->id)
+                    ->whereNull('mk_induk_id'))
                 ->when(
                     $adaptedMkIds->isNotEmpty(),
                     fn ($q) => $q->orWhereIn('id', $adaptedMkIds),

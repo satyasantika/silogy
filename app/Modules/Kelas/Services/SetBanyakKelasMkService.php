@@ -7,6 +7,7 @@ use App\Modules\Institusi\Support\AcademicUnitScope;
 use App\Modules\Kelas\Models\KelasMk;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 
@@ -351,6 +352,12 @@ class SetBanyakKelasMkService
 
                 if (! $mkUnit instanceof MkUnit) {
                     $gagal[] = "{$baris['kode_penawaran']}/{$sel['kode']}: penawaran MK tidak ditemukan.";
+
+                    continue;
+                }
+
+                if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangBuatKelas($mkUnit)) !== null) {
+                    $gagal[] = "{$baris['kode_penawaran']}/{$sel['kode']}: dilewati. {$penghalang}";
 
                     continue;
                 }

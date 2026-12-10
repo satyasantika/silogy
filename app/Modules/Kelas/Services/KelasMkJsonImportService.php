@@ -10,6 +10,7 @@ use App\Modules\Kelas\Support\PesertaKelasRekonsiliasi;
 use App\Modules\Mahasiswa\Models\Mahasiswa;
 use App\Modules\Mahasiswa\Support\AngkatanDariNim;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -147,6 +148,13 @@ class KelasMkJsonImportService
 
             if (! $mkUnit instanceof MkUnit) {
                 $errors[] = "Data ke-{$baris}: MK dengan kode \"{$kodeMk}\" tidak ditemukan pada prodi \"{$kodeProdi}\".";
+                $onUnitProcessed?->__invoke();
+
+                continue;
+            }
+
+            if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangBuatKelas($mkUnit)) !== null) {
+                $errors[] = "Data ke-{$baris} ({$kodeMk}/{$kodeKelas}): dilewati. {$penghalang}";
                 $onUnitProcessed?->__invoke();
 
                 continue;

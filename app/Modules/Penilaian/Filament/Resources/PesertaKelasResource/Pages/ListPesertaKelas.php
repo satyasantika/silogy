@@ -14,6 +14,7 @@ use App\Modules\Mahasiswa\Models\Mahasiswa;
 use App\Modules\MK\Filament\Support\Concerns\HasImporMkSemesterKonteks;
 use App\Modules\MK\Filament\Support\Concerns\HasMkPipelineNav;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Modules\Penilaian\Filament\Resources\PesertaKelasResource;
 use App\Modules\Penilaian\Policies\PesertaKelasPolicy;
@@ -236,6 +237,10 @@ class ListPesertaKelas extends ListRecords
                 'status' => 'invalid',
                 'keterangan' => 'Mata kuliah ini belum memiliki kode penawaran pada program studi manapun.',
             ];
+        }
+
+        if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangBuatKelas($mkUnit)) !== null) {
+            return ['status' => 'invalid', 'keterangan' => $penghalang];
         }
 
         $nim = trim($data['nim'] ?? '');
