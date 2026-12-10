@@ -11,6 +11,7 @@ use App\Modules\MK\Filament\Resources\CpmkResource\Pages\ListCpmks;
 use App\Modules\MK\Filament\Support\Concerns\HasKoordinatorMkScope;
 use App\Modules\MK\Filament\Support\Concerns\HasMkTerpilihScope;
 use App\Modules\MK\Filament\Support\Concerns\HasSemesterTerpilihFilter;
+use App\Modules\MK\Filament\Support\ResetPaksaIsianMkAction;
 use App\Modules\MK\Models\Cpmk;
 use App\Modules\MK\Policies\CpmkPolicy;
 use App\Modules\MK\Services\CpmkCplPemetaanService;
@@ -21,6 +22,7 @@ use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\HapusBarisAction;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -220,6 +222,9 @@ class CpmkResource extends Resource
         $table = static::applySemesterTerpilihTable(
             $table,
             fn (Builder $query, string $semesterId): Builder => Cpmk::saringSemester($query, $semesterId),
+            // Titik tiga di samping dropdown semester: pintu masuk tersembunyi
+            // ke reset paksa (menyalakan ?reset-paksa=1 lalu membuka modalnya).
+            fn (): Action => ResetPaksaIsianMkAction::make(),
         );
 
         return static::applyMkTerpilihCardTable(

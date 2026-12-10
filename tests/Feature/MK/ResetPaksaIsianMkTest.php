@@ -20,6 +20,7 @@ use Database\Seeders\AcademicUnitSeeder;
 use Database\Seeders\EvaluasiSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SemesterSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -84,14 +85,18 @@ it('reset paksa menghapus semua isian semester terpilih termasuk nilai, semester
         ->and($layanan->ringkasan($this->mk, $lain->id)['cpmk'])->toBe(1);
 });
 
-it('tombol reset paksa tersembunyi kecuali alamat memuat reset-paksa', function () {
+const KOMPONEN_SEMESTER = ['semester_terpilih.value', 'tableFiltersForm'];
+
+function titikTigaReset(): TestAction
+{
+    return TestAction::make('menuResetPaksa')->schemaComponent(KOMPONEN_SEMESTER[0], schema: KOMPONEN_SEMESTER[1]);
+}
+
+it('titik tiga di samping dropdown semester tampil untuk koordinator', function () {
     $this->actingAs($this->korma);
     MkTerpilih::set($this->mk->id);
 
-    Livewire::test(ListCpmks::class)->assertActionHidden('resetPaksaIsianMk');
-    Livewire::test(ListCpmks::class)
-        ->set('resetPaksa', true)
-        ->assertActionVisible('resetPaksaIsianMk');
+    Livewire::test(ListCpmks::class)->assertActionVisible(titikTigaReset());
 });
 
 it('reset paksa meminta nama mata kuliah dan hanya jalan bila cocok', function () {
@@ -99,14 +104,13 @@ it('reset paksa meminta nama mata kuliah dan hanya jalan bila cocok', function (
     $this->actingAs($this->korma);
     MkTerpilih::set($this->mk->id);
 
-    $halaman = Livewire::test(ListCpmks::class)->set('resetPaksa', true);
-
-    $halaman->callAction('resetPaksaIsianMk', ['konfirmasi' => 'salah'])
+    Livewire::test(ListCpmks::class)
+        ->callAction(titikTigaReset(), ['konfirmasi' => 'salah'])
         ->assertHasActionErrors(['konfirmasi']);
     expect(NilaiMahasiswa::query()->count())->toBe(1);
 
-    Livewire::test(ListCpmks::class)->set('resetPaksa', true)
-        ->callAction('resetPaksaIsianMk', ['konfirmasi' => $this->mk->nama])
+    Livewire::test(ListCpmks::class)
+        ->callAction(titikTigaReset(), ['konfirmasi' => $this->mk->nama])
         ->assertHasNoActionErrors();
     expect(NilaiMahasiswa::query()->count())->toBe(0)
         ->and(Cpmk::query()->where('mk_id', $this->mk->id)->count())->toBe(0);

@@ -14,7 +14,6 @@ use App\Modules\MK\Services\CpmkCplPemetaanService;
 use App\Modules\MK\Services\CpmkPakaiUlangSemesterService;
 use App\Modules\MK\Services\CpmkResetService;
 use App\Modules\MK\Services\PerubahanCpmkService;
-use App\Modules\MK\Services\ResetIsianMkSemesterService;
 use App\Modules\MK\Support\GerbangPerubahanCpmk;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Support\Filament\Concerns\HasImporMassal;
@@ -24,7 +23,6 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Component;
@@ -34,7 +32,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Attributes\Url;
 
 class ListCpmks extends ListRecords
 {
@@ -45,14 +42,6 @@ class ListCpmks extends ListRecords
 
     protected static string $resource = CpmkResource::class;
 
-    /**
-     * Tombol reset paksa sengaja tidak tampil biasa: baru muncul bila alamat
-     * halaman ditambah ?reset-paksa=1. Dipertahankan lewat #[Url] supaya tidak
-     * hilang pada permintaan Livewire berikutnya.
-     */
-    #[Url(as: 'reset-paksa')]
-    public bool $resetPaksa = false;
-
     protected function getHeaderActions(): array
     {
         return [
@@ -62,98 +51,7 @@ class ListCpmks extends ListRecords
             $this->makeImporMassalAction()
                 ->visible(fn (): bool => CpmkResource::canCreate()),
             $this->makeResetTriggerAction(),
-            $this->makeResetPaksaAction(),
         ];
-    }
-
-    /**
-     * Pintu darurat koordinator: menghapus SEMUA isian MK terpilih pada
-     * semester terpilih — CPMK, Sub-CPMK, asesmen, pemetaan CPMK ↔ CPL, dan
-     * pemetaan Sub-CPMK ↔ asesmen — termasuk nilai mahasiswa yang bergantung
-     * padanya. Hanya berlaku untuk satu semester; semester lain tidak disentuh.
-     */
-    protected function makeResetPaksaAction(): Action
-    {
-        return Action::make('resetPaksaIsianMk')
-            ->label('Reset paksa isian MK')
-            ->icon(Heroicon::OutlinedExclamationTriangle)
-            ->color('danger')
-            ->visible(fn (): bool => $this->resetPaksa && $this->bolehResetPaksa())
-            ->modalHeading('Reset paksa isian mata kuliah?')
-            ->modalIcon(Heroicon::OutlinedExclamationTriangle)
-            ->modalDescription(function (): string {
-                $mk = MkTerpilih::current();
-                $semesterId = $this->semesterKonteks();
-
-                if (! $mk instanceof Mk || $semesterId === null) {
-                    return '';
-                }
-
-                $r = app(ResetIsianMkSemesterService::class)->ringkasan($mk, $semesterId);
-                $semester = SemesterTerpilih::optionsSemua()[$semesterId] ?? $semesterId;
-
-                return sprintf(
-                    'Pada %s, mata kuliah %s akan dikosongkan sepenuhnya: %d CPMK, %d Sub-CPMK, %d asesmen, %d pemetaan Sub-CPMK ↔ asesmen, '
-                    .'dan %d nilai mahasiswa yang bergantung padanya. Validasi nilai kelasnya digugurkan. '
-                    .'Isian semester lain tidak berubah. Tindakan ini tidak dapat dibatalkan.',
-                    $semester,
-                    $mk->nama,
-                    $r['cpmk'],
-                    $r['subcpmk'],
-                    $r['asesmen'],
-                    $r['pemetaan'],
-                    $r['nilai'],
-                );
-            })
-            ->schema([
-                TextInput::make('konfirmasi')
-                    ->label('Ketik nama mata kuliah untuk melanjutkan')
-                    ->helperText(fn (): string => (string) MkTerpilih::current()?->nama)
-                    ->required()
-                    ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
-                        if (trim((string) $value) !== trim((string) MkTerpilih::current()?->nama)) {
-                            $fail('Nama mata kuliah tidak sama.');
-                        }
-                    }),
-            ])
-            ->modalSubmitActionLabel('Ya, hapus semua isian semester ini')
-            ->action(function (): void {
-                $mk = MkTerpilih::current();
-                $semesterId = $this->semesterKonteks();
-
-                if (! $mk instanceof Mk || $semesterId === null || ! $this->bolehResetPaksa()) {
-                    return;
-                }
-
-                $hasil = app(ResetIsianMkSemesterService::class)->paksa($mk, $semesterId);
-
-                Notification::make()
-                    ->title('Isian MK direset paksa')
-                    ->body(sprintf(
-                        '%d CPMK, %d Sub-CPMK, %d asesmen, %d pemetaan, dan %d nilai dikosongkan pada semester ini.',
-                        $hasil['cpmk'],
-                        $hasil['subcpmk'],
-                        $hasil['asesmen'],
-                        $hasil['pemetaan'],
-                        $hasil['nilai'],
-                    ))
-                    ->success()
-                    ->send();
-
-                $this->resetTable();
-            });
-    }
-
-    private function bolehResetPaksa(): bool
-    {
-        $user = Auth::user();
-        $mk = MkTerpilih::current();
-
-        return $user instanceof User
-            && $mk instanceof Mk
-            && $this->semesterKonteks() !== null
-            && $user->can('kelola_cpmk')
-            && CpmkResource::userCanManageMkAsKoordinator($user, $mk->id);
     }
 
     /**

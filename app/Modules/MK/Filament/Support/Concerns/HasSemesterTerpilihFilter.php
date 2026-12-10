@@ -4,6 +4,7 @@ namespace App\Modules\MK\Filament\Support\Concerns;
 
 use App\Modules\Kalender\Support\SemesterTerpilih;
 use App\Modules\MK\Support\MkTerpilih;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -24,7 +25,7 @@ trait HasSemesterTerpilihFilter
     /**
      * @param  callable(Builder<Model>, string): Builder<Model>  $applyScope
      */
-    protected static function applySemesterTerpilihTable(Table $table, callable $applyScope): Table
+    protected static function applySemesterTerpilihTable(Table $table, callable $applyScope, ?callable $aksiSufiks = null): Table
     {
         if (! static::usesSemesterTerpilihFilter()) {
             return $table;
@@ -32,7 +33,7 @@ trait HasSemesterTerpilihFilter
 
         return $table
             ->filters([
-                static::semesterTerpilihFilter($applyScope),
+                static::semesterTerpilihFilter($applyScope, ['aksiSufiks' => $aksiSufiks]),
             ])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->filtersFormColumns(1)
@@ -51,12 +52,13 @@ trait HasSemesterTerpilihFilter
 
     /**
      * @param  callable(Builder<Model>, string): Builder<Model>  $applyScope
-     * @param  array{indikator?: bool, labelTersembunyi?: bool}  $opsi
+     * @param  array{indikator?: bool, labelTersembunyi?: bool, aksiSufiks?: (callable(): Action)|null}  $opsi
      */
     protected static function semesterTerpilihFilter(callable $applyScope, array $opsi = []): SelectFilter
     {
         $tampilkanIndikator = $opsi['indikator'] ?? true;
         $labelTersembunyi = $opsi['labelTersembunyi'] ?? false;
+        $aksiSufiks = $opsi['aksiSufiks'] ?? null;
 
         $filter = SelectFilter::make('semester_terpilih')
             ->label('Semester')
@@ -75,6 +77,7 @@ trait HasSemesterTerpilihFilter
                     ->native(true)
                     ->searchable(false)
                     ->live()
+                    ->when($aksiSufiks !== null, fn (Select $select): Select => $select->suffixAction($aksiSufiks()))
                     ->afterStateHydrated(function (Select $component, $state): void {
                         $mkId = MkTerpilih::currentId();
                         $resolved = static::resolveSemesterFilterState($mkId, $state);
