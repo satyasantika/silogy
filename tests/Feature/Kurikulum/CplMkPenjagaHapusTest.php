@@ -89,3 +89,19 @@ it('merender snapshot nilai tersimpan dan penyelaras input setelah penolakan', f
         ->assertSeeHtml('selaraskanInput()')
         ->assertSeeHtml('value="50"');
 });
+
+it('menolak pengosongan sel induk yang pemetaannya sudah dipakai salinan prodi, dengan notifikasi', function () {
+    [$mk, $cplBok, $cplMk] = selDenganCpmk($this);
+
+    $salinan = Mk::factory()->forKurikulum($this->kurikulum)->create(['mk_induk_id' => $mk->id]);
+    $cplMkSalinan = CplMk::query()->create(['mk_id' => $salinan->id, 'cpl_bok_id' => $cplBok->id, 'bobot' => 50]);
+    $cpmk = Cpmk::factory()->forMk($salinan)->create();
+    MkCpmk::query()->create(['cpl_mk_id' => $cplMkSalinan->id, 'cpmk_id' => $cpmk->id, 'bobot' => 100]);
+
+    Livewire::test(CplMkMatrix::class)
+        ->call('updateBobot', $mk->id, $cplBok->id, '')
+        ->assertNotified('Pemetaan tidak bisa dilepas');
+
+    expect(CplMk::query()->whereKey($cplMk->id)->exists())->toBeTrue()
+        ->and(CplMk::query()->whereKey($cplMkSalinan->id)->exists())->toBeTrue();
+});

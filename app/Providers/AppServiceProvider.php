@@ -17,6 +17,8 @@ use App\Modules\Auth\Policies\UserPolicy;
 use App\Modules\BoK\Models\Bok;
 use App\Modules\BoK\Policies\BokPolicy;
 use App\Modules\CPL\Models\Cpl;
+use App\Modules\CPL\Models\CplMk;
+use App\Modules\CPL\Observers\CplMkObserver;
 use App\Modules\CPL\Policies\CplPolicy;
 use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Institusi\Models\AcademicUnitUser;
@@ -158,6 +160,7 @@ class AppServiceProvider extends ServiceProvider
         AcademicUnitUser::observe(AcademicUnitUserObserver::class);
         Kurikulum::observe(KurikulumObserver::class);
         Mk::observe(MkObserver::class);
+        CplMk::observe(CplMkObserver::class);
 
         $this->configureUrlForSubpathDeployment();
     }

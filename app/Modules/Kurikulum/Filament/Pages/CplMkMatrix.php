@@ -8,6 +8,7 @@ use App\Modules\Kurikulum\Filament\Pages\Concerns\InteraksiMatrixPage;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\Kurikulum\Services\NormalisasiBobotCplMkService;
 use App\Modules\Kurikulum\Support\CplBokAdaptasiScope;
+use App\Modules\MK\Exceptions\PemetaanSalinanDipakai;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkCpmk;
 use App\Modules\Penilaian\Support\NormalisasiBobotDesimal;
@@ -119,10 +120,22 @@ class CplMkMatrix extends Page
             return;
         }
 
-        CplMk::query()
-            ->where('mk_id', $mkId)
-            ->where('cpl_bok_id', $cplBokId)
-            ->delete();
+        // Lewat model (bukan delete massal) supaya penjaga pemetaan salinan
+        // prodi dan penerusan pelepasan ke salinan ikut berjalan.
+        try {
+            CplMk::query()
+                ->where('mk_id', $mkId)
+                ->where('cpl_bok_id', $cplBokId)
+                ->get()
+                ->each->delete();
+        } catch (PemetaanSalinanDipakai $e) {
+            Notification::make()
+                ->title('Pemetaan tidak bisa dilepas')
+                ->body($e->getMessage())
+                ->warning()
+                ->persistent()
+                ->send();
+        }
     }
 
     /**

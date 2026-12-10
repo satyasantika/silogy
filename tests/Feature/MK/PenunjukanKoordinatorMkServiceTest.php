@@ -9,9 +9,11 @@ use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Kalender\Models\Semester;
 use App\Modules\Kelas\Models\KelasMk;
 use App\Modules\Kurikulum\Models\Kurikulum;
+use App\Modules\MK\Exceptions\PemetaanSalinanDipakai;
 use App\Modules\MK\Exceptions\PenunjukanKoordinatorDitolak;
 use App\Modules\MK\Models\Cpmk;
 use App\Modules\MK\Models\Mk;
+use App\Modules\MK\Models\MkCpmk;
 use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Services\KoordinatorMkRoleSync;
 use App\Modules\MK\Services\MkUnitTarikKontrakService;
@@ -296,4 +298,64 @@ it('migrasi memulihkan cakupan salinan lama dari prodi ke unit asal', function (
     expect($salinan->fresh()->academic_unit_id)->toBe($this->induk->academic_unit_id)
         ->and($salinan->fresh()->kurikulum_id)->toBe($this->kurFak->id)
         ->and($this->mkUnit->fresh()->mk_id)->toBe($salinan->id);
+});
+
+function pemetaanInduk(object $uji, string $kode = 'CPL-X', float $bobot = 100): CplMk
+{
+    $cpl = Cpl::factory()->forKurikulum($uji->kurFak)->create(['kode' => $kode]);
+    $bok = Bok::factory()->forKurikulum($uji->kurFak)->create();
+    $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
+
+    return CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $uji->induk->id, 'bobot' => $bobot]);
+}
+
+it('perubahan pemetaan induk mengalir ke salinan: tambah, ubah bobot, lalu lepas', function () {
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    $baris = pemetaanInduk($this, 'CPL-A', 60);
+    $salinanBaris = fn () => CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $baris->cpl_bok_id)->first();
+
+    expect((float) $salinanBaris()->bobot)->toBe(60.0);
+
+    $baris->update(['bobot' => 40]);
+
+    expect((float) $salinanBaris()->bobot)->toBe(40.0);
+
+    $baris->delete();
+
+    expect($salinanBaris())->toBeNull();
+});
+
+it('induk tidak boleh melepas pemetaan yang sudah dipakai salinan untuk memetakan cpmk', function () {
+    $baris = pemetaanInduk($this, 'CPL-B');
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    $barisSalinan = CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $baris->cpl_bok_id)->firstOrFail();
+    $cpmk = Cpmk::query()->create(['mk_id' => $salinan->id, 'kode' => 'CPMK-1', 'deskripsi' => 'x']);
+    MkCpmk::query()->create(['cpl_mk_id' => $barisSalinan->id, 'cpmk_id' => $cpmk->id, 'bobot' => 100]);
+
+    expect(fn () => $baris->delete())->toThrow(PemetaanSalinanDipakai::class, 'CPL-B');
+
+    expect(CplMk::query()->whereKey($baris->id)->exists())->toBeTrue()
+        ->and(CplMk::query()->whereKey($barisSalinan->id)->exists())->toBeTrue();
+});
+
+it('perubahan pada pemetaan salinan sendiri tidak mengubah induk', function () {
+    $baris = pemetaanInduk($this, 'CPL-C', 70);
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    CplMk::query()->where('mk_id', $salinan->id)->firstOrFail()->update(['bobot' => 10]);
+
+    expect((float) $baris->fresh()->bobot)->toBe(70.0);
+});
+
+it('perintah sinkron melaporkan selisih lalu menyamakannya dengan --terapkan', function () {
+    $baris = pemetaanInduk($this, 'CPL-D', 100);
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+    CplMk::query()->where('mk_id', $salinan->id)->delete();
+
+    $this->artisan('mk:sinkron-pemetaan-salinan')->assertSuccessful();
+    expect(CplMk::query()->where('mk_id', $salinan->id)->count())->toBe(0);
+
+    $this->artisan('mk:sinkron-pemetaan-salinan', ['--terapkan' => true])->assertSuccessful();
+    expect(CplMk::query()->where('mk_id', $salinan->id)->where('cpl_bok_id', $baris->cpl_bok_id)->count())->toBe(1);
 });
