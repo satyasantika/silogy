@@ -10,6 +10,7 @@ use App\Modules\MK\Filament\Resources\MkUnitResource;
 use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Services\MkUnitResetService;
 use App\Modules\MK\Services\MkUnitTarikKontrakService;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use App\Support\Filament\Pages\BaseEditRecord;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -223,6 +224,17 @@ class EditMkUnit extends BaseEditRecord
                 }
 
                 $status = $data['preview_status'] ?? null;
+
+                if ($status === 'ditunda') {
+                    Notification::make()
+                        ->title('Tarik data ditunda: koordinator MK belum ditetapkan')
+                        ->body(app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($this->getRecord()) ?? '')
+                        ->warning()
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
 
                 if ($status !== 'ok') {
                     $service = app(MkUnitTarikKontrakService::class);

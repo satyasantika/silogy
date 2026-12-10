@@ -2,6 +2,7 @@
 
 namespace App\Modules\MK\Services;
 
+use App\Modules\CPL\Models\CplMk;
 use App\Modules\MK\Exceptions\PenunjukanKoordinatorDitolak;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkUnit;
@@ -11,7 +12,8 @@ use Illuminate\Support\Facades\DB;
  * Penunjukan koordinator MK per penawaran. Koordinator tetap disimpan di
  * mk.koordinator_mk_id; bila prodi memilih koordinator sendiri untuk MK milik
  * unit lain (fakultas/universitas), penawarannya dialihkan ke salinan MK milik
- * prodi dengan CPMK, pemetaan, dan asesmen kosong.
+ * prodi: pemetaan CPL-MK diwariskan dari MK induk, sedangkan CPMK, Sub-CPMK, dan
+ * asesmen mulai kosong untuk disusun prodi sendiri.
  */
 class PenunjukanKoordinatorMkService
 {
@@ -38,13 +40,15 @@ class PenunjukanKoordinatorMkService
 
             if (! $this->akanMembuatSalinan($mkUnit)) {
                 $mk->update(['koordinator_mk_id' => $koordinatorId]);
+                $this->catatKeputusan($mkUnit);
             } else {
                 if ($this->reset->adaData($mkUnit)) {
-                    throw PenunjukanKoordinatorDitolak::adaKelas($mkUnit);
+                    throw PenunjukanKoordinatorDitolak::adaKelas($mkUnit, $this->reset->ringkasan($mkUnit));
                 }
 
                 $mk = $this->buatSalinan($mk, $mkUnit, $koordinatorId);
                 $mkUnit->update(['mk_id' => $mk->id]);
+                $this->catatKeputusan($mkUnit);
             }
 
             activity()
@@ -62,12 +66,16 @@ class PenunjukanKoordinatorMkService
         $salinan = $mkUnit->mk()->firstOrFail();
 
         if (! $salinan->adalahSalinan()) {
+            // Memilih koordinator bawaan pada MK unit lain adalah keputusan
+            // juga: tarik data baru boleh berjalan setelahnya.
+            $this->catatKeputusan($mkUnit);
+
             return;
         }
 
         DB::transaction(function () use ($mkUnit, $salinan): void {
             if ($this->reset->adaData($mkUnit)) {
-                throw PenunjukanKoordinatorDitolak::adaKelas($mkUnit);
+                throw PenunjukanKoordinatorDitolak::adaKelas($mkUnit, $this->reset->ringkasan($mkUnit));
             }
 
             // Menghapus salinan men-cascade semua penawaran yang masih menunjuknya.
@@ -90,6 +98,7 @@ class PenunjukanKoordinatorMkService
             // menghapus salinan lebih dulu akan menghapus penawaran lewat cascade.
             $mkUnit->update(['mk_id' => $salinan->mk_induk_id]);
             $salinan->delete();
+            $this->catatKeputusan($mkUnit);
 
             activity()
                 ->performedOn($mkUnit)
@@ -99,9 +108,66 @@ class PenunjukanKoordinatorMkService
         });
     }
 
+    /**
+     * Benar bila penawaran memakai MK unit lain (fakultas/universitas) dan Tim
+     * Kurikulum belum memutuskan koordinatornya. Setelah kelas ada, keputusan
+     * ini tidak bisa lagi diubah tanpa mereset kelas, jadi data kelas dari
+     * Sintesys tidak boleh ditarik lebih dulu.
+     */
+    public function perluKeputusanKoordinator(MkUnit $mkUnit): bool
+    {
+        if ($mkUnit->koordinator_ditetapkan_pada !== null) {
+            return false;
+        }
+
+        $mk = $mkUnit->mk()->first();
+
+        return $mk !== null && ! $mk->adalahSalinan() && $mk->academic_unit_id !== $mkUnit->academic_unit_id;
+    }
+
+    /**
+     * Pesan penolakan untuk jalur tarik data, atau null bila boleh jalan.
+     */
+    public function penghalangTarikData(MkUnit $mkUnit): ?string
+    {
+        if (! $this->perluKeputusanKoordinator($mkUnit)) {
+            return null;
+        }
+
+        $mkUnit->loadMissing('mk');
+        $namaMk = $mkUnit->mk?->nama ?? 'mata kuliah ini';
+
+        return "Penawaran {$mkUnit->kode} ({$namaMk}) memakai MK milik unit lain dan koordinatornya belum ditetapkan Tim Kurikulum. "
+            .'Tarik data kelas dari Sintesys ditunda: begitu kelas ada, koordinator sendiri tidak bisa lagi ditetapkan tanpa mereset kelas dan nilai. '
+            .'Minta Tim Kurikulum membuka Penawaran MK (/mk-units) → Atur koordinator, lalu pilih koordinator sendiri atau "Koordinator bawaan".';
+    }
+
+    private function catatKeputusan(MkUnit $mkUnit): void
+    {
+        if ($mkUnit->koordinator_ditetapkan_pada === null) {
+            $mkUnit->forceFill(['koordinator_ditetapkan_pada' => now()])->save();
+        }
+    }
+
+    /**
+     * Salinan mengukur CPL yang sama dengan MK induk: baris CPL-MK ikut
+     * disalin dengan bobot yang sama. Sebelumnya salinan memetakan nol CPL,
+     * sehingga capaian CPL penawaran itu hilang sampai prodi memetakan ulang.
+     */
+    private function wariskanPemetaanCpl(Mk $induk, Mk $salinan): void
+    {
+        CplMk::query()->where('mk_id', $induk->id)->get()->each(
+            fn (CplMk $cplMk) => CplMk::query()->create([
+                'cpl_bok_id' => $cplMk->cpl_bok_id,
+                'mk_id' => $salinan->id,
+                'bobot' => $cplMk->bobot,
+            ]),
+        );
+    }
+
     private function buatSalinan(Mk $induk, MkUnit $mkUnit, string $koordinatorId): Mk
     {
-        return Mk::query()->create([
+        $salinan = Mk::query()->create([
             'academic_unit_id' => $mkUnit->academic_unit_id,
             'kurikulum_id' => $mkUnit->getAttribute('kurikulum_id'),
             'mk_induk_id' => $induk->id,
@@ -115,5 +181,9 @@ class PenunjukanKoordinatorMkService
             'jenis' => $induk->jenis,
             'is_active' => true,
         ]);
+
+        $this->wariskanPemetaanCpl($induk, $salinan);
+
+        return $salinan;
     }
 }

@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use App\Modules\BoK\Models\Bok;
+use App\Modules\CPL\Models\Cpl;
+use App\Modules\CPL\Models\CplBok;
+use App\Modules\CPL\Models\CplMk;
 use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Kalender\Models\Semester;
 use App\Modules\Kelas\Models\KelasMk;
@@ -10,6 +14,7 @@ use App\Modules\MK\Models\Cpmk;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Services\KoordinatorMkRoleSync;
+use App\Modules\MK\Services\MkUnitTarikKontrakService;
 use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Database\Seeders\AcademicUnitSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -222,4 +227,60 @@ it('akanMembuatSalinan hanya benar untuk mk milik unit lain yang belum disalin',
     $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create();
     $unitProdi = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
     expect($this->layanan->akanMembuatSalinan($unitProdi))->toBeFalse();
+});
+
+it('salinan mewarisi pemetaan CPL-MK induk dengan bobot yang sama', function () {
+    $cpl = Cpl::factory()->forKurikulum($this->kurFak)->create();
+    $bok = Bok::factory()->forKurikulum($this->kurFak)->create();
+    $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
+    CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $this->induk->id, 'bobot' => 100]);
+
+    $salinan = $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id);
+
+    $warisan = CplMk::query()->where('mk_id', $salinan->id)->get();
+
+    expect($warisan)->toHaveCount(1)
+        ->and($warisan->first()->cpl_bok_id)->toBe($cplBok->id)
+        ->and((float) $warisan->first()->bobot)->toBe(100.0)
+        ->and(CplMk::query()->where('mk_id', $this->induk->id)->count())->toBe(1);
+});
+
+it('tarik data ditahan sampai tim kurikulum menetapkan koordinator, lalu dibuka oleh pilihan sendiri maupun bawaan', function () {
+    expect($this->layanan->perluKeputusanKoordinator($this->mkUnit))->toBeTrue()
+        ->and($this->layanan->penghalangTarikData($this->mkUnit))->toContain('belum ditetapkan Tim Kurikulum');
+
+    $this->layanan->pakaiBawaan($this->mkUnit);
+
+    expect($this->layanan->penghalangTarikData($this->mkUnit->fresh()))->toBeNull();
+
+    $unitLain = MkUnit::factory()->forMk(Mk::factory()->forKurikulum($this->kurFak)->create())->forKurikulum($this->kurProdi)->create();
+
+    $this->layanan->tunjukSendiri($unitLain, $this->dosenB->id);
+
+    expect($this->layanan->penghalangTarikData($unitLain->fresh()))->toBeNull();
+});
+
+it('mk milik unit penawaran sendiri tidak ditahan', function () {
+    $mkProdi = Mk::factory()->forKurikulum($this->kurProdi)->create();
+    $unit = MkUnit::factory()->forMk($mkProdi)->forKurikulum($this->kurProdi)->create();
+
+    expect($this->layanan->penghalangTarikData($unit))->toBeNull();
+});
+
+it('pesan penolakan karena kelas merinci jumlah kelas, mahasiswa, dan nilai', function () {
+    tambahKelas($this->mkUnit);
+
+    expect(fn () => $this->layanan->tunjukSendiri($this->mkUnit, $this->dosenB->id))
+        ->toThrow(PenunjukanKoordinatorDitolak::class, '1 kelas, 0 mahasiswa, 0 nilai');
+});
+
+it('tarik kontrak sintesys ditolak dengan notifikasi informatif sebelum koordinator ditetapkan', function () {
+    $semester = Semester::query()->where('status_aktif', true)->firstOrFail();
+
+    $hasil = app(MkUnitTarikKontrakService::class)->tarik($this->mkUnit, $semester, [['kelas' => 'A']]);
+
+    expect($hasil['status'])->toBe('validasi')
+        ->and($hasil['judul'])->toContain('koordinator MK belum ditetapkan')
+        ->and($hasil['pesan'])->toContain('Atur koordinator')
+        ->and(KelasMk::query()->count())->toBe(0);
 });

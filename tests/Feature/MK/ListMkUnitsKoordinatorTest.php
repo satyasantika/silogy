@@ -70,7 +70,7 @@ it('modal menyebut nama mata kuliah dan memperingatkan salinan pada mk induk', f
     Livewire::test(ListMkUnits::class)
         ->mountTableAction('aturKoordinator', $this->mkUnit)
         ->assertMountedActionModalSee('Pendidikan Pancasila')
-        ->assertMountedActionModalSee('akan kosong');
+        ->assertMountedActionModalSee('mulai kosong');
 });
 
 it('memilih dosen pada mk induk membuat salinan dengan koordinator pilihan', function () {
@@ -89,7 +89,7 @@ it('modal pada salinan tidak memperingatkan dan mengganti koordinator langsung',
 
     Livewire::test(ListMkUnits::class)
         ->mountTableAction('aturKoordinator', $this->mkUnit->fresh())
-        ->assertMountedActionModalDontSee('akan kosong')
+        ->assertMountedActionModalDontSee('mulai kosong')
         ->setTableActionData(['koordinator' => $this->dosenA->id])
         ->callMountedTableAction();
 
@@ -102,7 +102,7 @@ it('mk milik prodi sendiri tidak memperingatkan dan langsung tersimpan', functio
 
     Livewire::test(ListMkUnits::class)
         ->mountTableAction('aturKoordinator', $unitProdi)
-        ->assertMountedActionModalDontSee('akan kosong')
+        ->assertMountedActionModalDontSee('mulai kosong')
         ->setTableActionData(['koordinator' => $this->dosenB->id])
         ->callMountedTableAction();
 

@@ -52,6 +52,7 @@ class MkUnit extends Model
         return [
             'semester_ke' => 'integer',
             'is_active' => 'boolean',
+            'koordinator_ditetapkan_pada' => 'datetime',
         ];
     }
 

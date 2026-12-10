@@ -7,10 +7,19 @@ use DomainException;
 
 class PenunjukanKoordinatorDitolak extends DomainException
 {
-    public static function adaKelas(MkUnit $mkUnit): self
+    /**
+     * @param  array{kelas: int, mahasiswa: int, nilai: int}|null  $ringkasan
+     */
+    public static function adaKelas(MkUnit $mkUnit, ?array $ringkasan = null): self
     {
+        $rincian = $ringkasan === null
+            ? ''
+            : sprintf(' (%d kelas, %d mahasiswa, %d nilai)', $ringkasan['kelas'], $ringkasan['mahasiswa'], $ringkasan['nilai']);
+
         return new self(
-            "Penawaran {$mkUnit->kode} sudah punya kelas. Reset data kelas dan nilainya lebih dulu sebelum mengalihkan mata kuliahnya.",
+            "Penawaran {$mkUnit->kode} sudah punya kelas{$rincian}. Nilai mahasiswa masih terikat pada Sub-CPMK dan asesmen milik MK induk, "
+            .'sehingga koordinator sendiri tidak bisa ditetapkan tanpa merusak nilai itu. '
+            .'Buka Atur koordinator lalu pakai tombol "Reset data kelas" bila datanya memang boleh dihapus; tidak bisa dibatalkan.',
         );
     }
 

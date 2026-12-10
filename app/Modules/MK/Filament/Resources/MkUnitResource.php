@@ -418,7 +418,7 @@ class MkUnitResource extends Resource
                     return $teks.'Hanya mengganti koordinator; CPMK, Sub-CPMK, dan asesmen tidak berubah.';
                 }
 
-                $teks .= 'Memilih dosen membuat salinan MK milik prodi: CPMK, Sub-CPMK, asesmen, pemetaan CPL-MK, dan capaian CPL penawaran ini akan kosong sampai disusun ulang.';
+                $teks .= 'Memilih dosen membuat salinan MK milik prodi: pemetaan CPL-MK diwariskan dari MK induk, sedangkan CPMK, Sub-CPMK, dan asesmen mulai kosong sampai disusun prodi sendiri.';
                 $ringkasan = app(MkUnitResetService::class)->ringkasan($record);
 
                 if ($ringkasan['kelas'] > 0) {
@@ -581,6 +581,17 @@ class MkUnitResource extends Resource
                 }
 
                 $status = $data['preview_status'] ?? null;
+
+                if ($status === 'ditunda') {
+                    Notification::make()
+                        ->title('Tarik data ditunda: koordinator MK belum ditetapkan')
+                        ->body(app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($record) ?? '')
+                        ->warning()
+                        ->persistent()
+                        ->send();
+
+                    return;
+                }
 
                 if ($status !== 'ok') {
                     $service = app(MkUnitTarikKontrakService::class);

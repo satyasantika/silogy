@@ -62,6 +62,10 @@ class MkUnitTarikKontrakService
                 e($semester->nama),
                 e((string) ($preview['pesan'] ?? 'Terjadi kesalahan.')),
             ),
+            'ditunda' => sprintf(
+                '<p class="silogy-teks-warning" style="font-size:13px;"><strong>Tarik data ditunda.</strong> %s</p>',
+                e((string) ($preview['pesan'] ?? '')),
+            ),
             'kosong' => sprintf(
                 '<p class="silogy-teks-warning" style="font-size:13px;">Tidak ada data ditemukan dari %s untuk mata kuliah <strong>%s</strong> '
                 .'(%s) · tahun akademik <strong>%s</strong>. Tidak ada yang bisa diimpor.</p>',
@@ -104,6 +108,15 @@ class MkUnitTarikKontrakService
 
         $sumber = $this->sumberUntukSemester($semester);
         $labelSumber = $this->labelSumber($sumber);
+
+        if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($mkUnit)) !== null) {
+            return [
+                'status' => 'validasi',
+                'judul' => 'Tarik data ditunda: koordinator MK belum ditetapkan',
+                'pesan' => $penghalang,
+                'hasil' => null,
+            ];
+        }
 
         if (blank($mkUnit->kode) || blank($mkUnit->academicUnit?->code)) {
             return [
@@ -238,10 +251,14 @@ class MkUnitTarikKontrakService
 
     /**
      * @param  'sintesys'|'simak'  $sumber
-     * @return array{status: 'ok'|'kosong'|'error', pesan: ?string, payload: ?array<string, mixed>, jumlah_kelas: int, jumlah_peserta: int}
+     * @return array{status: 'ok'|'kosong'|'error'|'ditunda', pesan: ?string, payload: ?array<string, mixed>, jumlah_kelas: int, jumlah_peserta: int}
      */
     public function preview(MkUnit $mkUnit, Semester $semester, string $sumber): array
     {
+        if (($penghalang = app(PenunjukanKoordinatorMkService::class)->penghalangTarikData($mkUnit)) !== null) {
+            return ['status' => 'ditunda', 'pesan' => $penghalang, 'payload' => null, 'jumlah_kelas' => 0, 'jumlah_peserta' => 0];
+        }
+
         $cacheKey = $this->cacheKey($mkUnit, $semester, $sumber);
         $labelSumber = $this->labelSumber($sumber);
 

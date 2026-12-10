@@ -9,6 +9,7 @@ use App\Modules\Kelas\Support\PesertaKelasRekonsiliasi;
 use App\Modules\Mahasiswa\Models\Mahasiswa;
 use App\Modules\Mahasiswa\Support\AngkatanDariNim;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -95,6 +96,13 @@ class PesertaKelasSintesysImportService
                     $identitas = $email !== '' ? "email \"{$email}\"" : "NUPTK \"{$nuptk}\"";
                     $errors[] = "Data ke-{$baris} ({$mkUnit->kode}/{$kodeKelas}): dosen dengan {$identitas} tidak ditemukan.";
                 }
+            }
+
+            if (app(PenunjukanKoordinatorMkService::class)->perluKeputusanKoordinator($mkUnit)) {
+                $errors[] = "Data ke-{$baris} ({$mkUnit->kode}/{$kodeKelas}): dilewati. Koordinator MK belum ditetapkan Tim Kurikulum "
+                    .'(MK ini milik unit lain). Tetapkan di Penawaran MK (Atur koordinator), lalu tarik ulang.';
+
+                continue;
             }
 
             $kelas = KelasMk::query()

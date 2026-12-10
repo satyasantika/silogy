@@ -9,6 +9,7 @@ use App\Modules\Kelas\Support\PesertaKelasRekonsiliasi;
 use App\Modules\Mahasiswa\Models\Mahasiswa;
 use App\Modules\Mahasiswa\Support\AngkatanDariNim;
 use App\Modules\MK\Models\MkUnit;
+use App\Modules\MK\Services\PenunjukanKoordinatorMkService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -208,6 +209,13 @@ class DosenPengampuSintesysImportService
                 $errors[] = $kodeProdi !== ''
                     ? "Data ke-{$baris}: MK \"{$kodeMk}\" tidak ditemukan pada prodi \"{$kodeProdi}\"."
                     : "Data ke-{$baris}: MK dengan kode \"{$kodeMk}\" tidak ditemukan di penawaran manapun.";
+
+                continue;
+            }
+
+            if (app(PenunjukanKoordinatorMkService::class)->perluKeputusanKoordinator($mkUnit)) {
+                $errors[] = "Data ke-{$baris} ({$kodeMk}/{$kodeKelas}): dilewati. MK \"{$mkUnit->mk?->nama}\" milik unit lain dan koordinatornya belum ditetapkan Tim Kurikulum. "
+                    .'Minta Tim Kurikulum menetapkannya di Penawaran MK (Atur koordinator), lalu tarik ulang.';
 
                 continue;
             }
