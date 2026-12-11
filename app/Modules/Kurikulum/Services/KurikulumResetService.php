@@ -3,6 +3,8 @@
 namespace App\Modules\Kurikulum\Services;
 
 use App\Modules\Kurikulum\Models\Kurikulum;
+use App\Modules\MK\Models\Mk;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class KurikulumResetService
@@ -15,6 +17,12 @@ class KurikulumResetService
     public function reset(Kurikulum $kurikulum): void
     {
         DB::transaction(function () use ($kurikulum): void {
+            // Salinan prodi atas MK kurikulum ini ikut dihapus lebih dulu:
+            // mk.mk_induk_id berstatus RESTRICT, jadi menghapus MK induk
+            // sebelum salinannya gagal di DB. Penawaran prodi yang memakai
+            // salinan itu ikut terhapus lewat cascade.
+            $this->salinanDariKurikulum($kurikulum)->get()->each->delete();
+
             // Dihapus TERPISAH dari mks(): Adaptasi MK massal bisa membuat
             // MkUnit.mk_id menunjuk Mk milik kurikulum ANCESTOR lain, jadi
             // cascade dari mks() di bawah tidak selalu menyapu semua
@@ -48,5 +56,18 @@ class KurikulumResetService
             $kurikulum->boks()->delete();
             $kurikulum->profilLulusan()->delete();
         });
+    }
+
+    /**
+     * Salinan prodi atas MK milik kurikulum ini (cakupannya prodi lain).
+     *
+     * @return Builder<Mk>
+     */
+    public function salinanDariKurikulum(Kurikulum $kurikulum): Builder
+    {
+        return Mk::query()->whereIn(
+            'mk_induk_id',
+            Mk::query()->where('kurikulum_id', $kurikulum->id)->select('id'),
+        );
     }
 }

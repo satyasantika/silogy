@@ -128,6 +128,15 @@ class DaftarKurikulumSuperAdmin extends Page implements HasActions, HasTable
                     ->count();
                 $mkUnitsAdaptasi = $record->mkUnits()->count() - $mkUnitsSendiri;
 
+                $jumlahSalinan = app(KurikulumResetService::class)->salinanDariKurikulum($record)->count();
+                $keteranganSalinan = $jumlahSalinan > 0
+                    ? sprintf(
+                        ' %d salinan MK milik prodi lain (hasil penunjukan koordinator sendiri) ikut dihapus beserta penawarannya, '
+                        .'karena MK asalnya hilang.',
+                        $jumlahSalinan,
+                    )
+                    : '';
+
                 $keteranganAdaptasi = $mkUnitsAdaptasi > 0
                     ? sprintf(
                         ' %d penawaran MK hasil Adaptasi MK Massal (dari universitas/fakultas) TIDAK ikut dihapus, '
@@ -140,12 +149,13 @@ class DaftarKurikulumSuperAdmin extends Page implements HasActions, HasTable
                     'Tindakan ini akan menghapus %d profil lulusan, %d CPL, %d BoK, %d mata kuliah, dan %d penawaran MK '
                     .'beserta seluruh data turunannya (pemetaan CPL-BoK, CPL-MK, CPMK, Sub-CPMK, komponen asesmen, '
                     .'kelas, dan nilai mahasiswa) pada kurikulum ini. Baris kurikulum itu sendiri TIDAK dihapus — '
-                    .'kurikulum kembali seperti baru dibuat.%s Tindakan ini tidak dapat dibatalkan.',
+                    .'kurikulum kembali seperti baru dibuat.%s%s Tindakan ini tidak dapat dibatalkan.',
                     $record->profil_lulusan_count,
                     $record->cpls_count,
                     $record->boks_count,
                     $record->mks_count,
                     $mkUnitsSendiri,
+                    $keteranganSalinan,
                     $keteranganAdaptasi,
                 );
             })
