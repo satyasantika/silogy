@@ -9,6 +9,7 @@ use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Modules\Mahasiswa\Models\Mahasiswa;
 use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\EditMkUnit;
+use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\ListMkUnits;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkUnit;
 use Database\Seeders\AcademicUnitSeeder;
@@ -316,4 +317,20 @@ it('rekap kelas hanya menampilkan kelas pada semester yang dipilih', function ()
     expect($rekapLain)->toHaveCount(1)
         ->and($rekapLain[0]['kode_kelas'])->toBe('Z')
         ->and($page->get('kelasDetailId'))->toBeNull();
+});
+
+it('edit penawaran yang menunjuk MK salinan tetap menampilkan nama MK dan lolos validasi', function () {
+    $salinan = Mk::factory()->forKurikulum($this->kurikulum)->create([
+        'nama' => 'Pendidikan Pancasila',
+        'mk_induk_id' => $this->mk->id,
+    ]);
+    $this->mkUnit->update(['mk_id' => $salinan->id]);
+
+    Livewire::test(EditMkUnit::class, ['record' => $this->mkUnit->id])
+        ->assertSee('Pendidikan Pancasila')
+        ->fillForm(['kode' => 'KP21514099'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($this->mkUnit->fresh()->kode)->toBe('KP21514099');
 });

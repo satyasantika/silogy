@@ -147,7 +147,7 @@ class MkUnitResource extends Resource
      *
      * @return array<string, string>
      */
-    public static function adaptableMkOptions(?string $unitId): array
+    public static function adaptableMkOptions(?string $unitId, ?Mk $mkSaatIni = null): array
     {
         if (blank($unitId)) {
             return [];
@@ -161,7 +161,7 @@ class MkUnitResource extends Resource
 
         $ids = AcademicUnitScope::ancestorIdsIncludingSelf($unit);
 
-        return Mk::query()
+        $opsi = Mk::query()
             ->whereIn('academic_unit_id', $ids)
             ->whereNull('mk_induk_id')
             ->where('is_active', true)
@@ -172,6 +172,15 @@ class MkUnitResource extends Resource
                 $mk->id => "{$mk->nama} — {$mk->academicUnit?->nama_lengkap}",
             ])
             ->all();
+
+        // MK yang sedang dipakai penawaran (mis. salinan prodi hasil penunjukan
+        // koordinator, atau MK yang kini nonaktif) tetap harus punya label.
+        if ($mkSaatIni !== null && ! array_key_exists($mkSaatIni->id, $opsi)) {
+            $mkSaatIni->loadMissing('academicUnit');
+            $opsi = [$mkSaatIni->id => "{$mkSaatIni->nama} — {$mkSaatIni->academicUnit?->nama_lengkap}"] + $opsi;
+        }
+
+        return $opsi;
     }
 
     public static function form(Schema $schema): Schema
@@ -200,11 +209,11 @@ class MkUnitResource extends Resource
                             ->disabled(fn (?MkUnit $record): bool => $record !== null)
                             ->dehydrated()
                             ->helperText('Termasuk MK penciri universitas/fakultas dari unit induk.')
-                            ->options(fn (Get $get): array => static::adaptableMkOptions($get('academic_unit_id')))
+                            ->options(fn (Get $get, ?MkUnit $record): array => static::adaptableMkOptions($get('academic_unit_id'), $record?->mk))
                             ->searchable()
                             ->required()
-                            ->rule(fn (Get $get): In => Rule::in(
-                                array_keys(static::adaptableMkOptions($get('academic_unit_id'))),
+                            ->rule(fn (Get $get, ?MkUnit $record): In => Rule::in(
+                                array_keys(static::adaptableMkOptions($get('academic_unit_id'), $record?->mk)),
                             ))
                             ->rule(fn (Get $get, ?MkUnit $record): Unique => (new Unique('mk_units', 'mk_id'))
                                 ->where('kurikulum_id', $record?->kurikulum_id ?? KurikulumTerpilih::currentId())
