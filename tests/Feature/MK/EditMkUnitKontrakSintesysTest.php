@@ -334,3 +334,15 @@ it('edit penawaran yang menunjuk MK salinan tetap menampilkan nama MK dan lolos 
 
     expect($this->mkUnit->fresh()->kode)->toBe('KP21514099');
 });
+
+it('tombol tarik di daftar penawaran berubah jadi tarik lagi bila semester sudah punya mahasiswa kontrak', function () {
+    $component = fn () => Livewire::test(ListMkUnits::class);
+
+    $component()->assertSee('Tarik data')->assertDontSee('Tarik lagi');
+
+    $kelas = KelasMk::query()->create(['mk_unit_id' => $this->mkUnit->id, 'semester_id' => $this->semester->id, 'kode_kelas' => 'A']);
+    $mhs = Mahasiswa::factory()->create(['academic_unit_id' => $this->prodi->id, 'nim' => '259255111101']);
+    KelasMkMahasiswa::query()->create(['kelas_mk_id' => $kelas->id, 'mahasiswa_id' => $mhs->id]);
+
+    $component()->assertSee('Tarik lagi');
+});

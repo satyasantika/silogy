@@ -510,12 +510,23 @@ class MkUnitResource extends Resource
         return $mk !== null && ($mk->adalahSalinan() || $mk->academic_unit_id !== $mkUnit->academic_unit_id);
     }
 
+    /**
+     * Penawaran sudah pernah ditarik bila semester terpilih sudah punya
+     * mahasiswa kontrak (kolom hitungan dari withJumlahMahasiswaKontrak).
+     */
+    protected static function sudahDitarik(?MkUnit $mkUnit): bool
+    {
+        return $mkUnit !== null && (int) ($mkUnit->jumlah_mahasiswa_kontrak ?? 0) > 0;
+    }
+
     protected static function makeTarikKontrakAction(): Action
     {
         return Action::make('tarikKontrak')
-            ->label('Tarik data')
-            ->icon(Heroicon::OutlinedArrowDownTray)
-            ->color('primary')
+            ->label(fn (?MkUnit $record): string => static::sudahDitarik($record) ? 'Tarik lagi' : 'Tarik data')
+            ->icon(fn (?MkUnit $record) => static::sudahDitarik($record)
+                ? Heroicon::OutlinedArrowPath
+                : Heroicon::OutlinedArrowDownTray)
+            ->color(fn (?MkUnit $record): string => static::sudahDitarik($record) ? 'warning' : 'primary')
             ->modalHeading(function (?MkUnit $record): string {
                 $semesterId = SemesterKontrakPenawaran::currentId();
                 $semester = filled($semesterId) ? Semester::query()->find($semesterId) : null;
