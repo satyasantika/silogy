@@ -69,6 +69,7 @@ final class NavigationSortPeran
         'komponen-penilaian' => 30,
         'cpl-cpmk' => 40,
         'subcpmk-asesmen' => 50,
+        'pemantauan-mk' => 55,
         'laporan-koordinator' => 60,
         // Tidak diminta eksplisit tapi tetap tampil (Peserta Kelas) —
         // didorong ke belakang urutan yang diminta, bukan dibiarkan pakai

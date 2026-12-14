@@ -44,6 +44,8 @@ class AdminPanelProvider extends PanelProvider
             ->path('')
             ->login(Login::class)
             ->passwordReset()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
             ->profile(EditProfile::class)
             ->homeUrl('/dashboard')
             ->brandName('SILOGY')
