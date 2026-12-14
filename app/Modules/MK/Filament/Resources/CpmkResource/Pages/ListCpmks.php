@@ -7,6 +7,7 @@ use App\Modules\Kalender\Support\SemesterTerpilih;
 use App\Modules\MK\Filament\Resources\CpmkResource;
 use App\Modules\MK\Filament\Support\Concerns\HasMkPipelineNav;
 use App\Modules\MK\Filament\Support\Concerns\HasPakaiUlangAntarSemester;
+use App\Modules\MK\Filament\Support\TarikPaketSemesterAction;
 use App\Modules\MK\Models\Cpmk;
 use App\Modules\MK\Models\CpmkSemester;
 use App\Modules\MK\Models\Mk;
@@ -45,6 +46,7 @@ class ListCpmks extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            TarikPaketSemesterAction::make(),
             $this->makePakaiUlangAction(),
             $this->makeAjukanPerubahanAction(),
             TombolTambah::make(),
@@ -116,6 +118,7 @@ class ListCpmks extends ListRecords
     protected function getTableEmptyStateActions(): array
     {
         return [
+            TarikPaketSemesterAction::make(),
             $this->makePakaiUlangAction(),
             TombolTambah::make(),
             $this->makeImporMassalAction()
