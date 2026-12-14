@@ -45,6 +45,22 @@
             heading="Portofolio"
             description="Rekap nilai akhir dan nilai komponen evaluasi per jenis penilaian untuk kelas terpilih. Mahasiswa diurutkan berdasarkan NIM. Halaman ini hanya untuk dibaca."
         >
+            <div
+                x-data="{ tersalin: false }"
+                style="display:flex;justify-content:flex-end;margin-bottom:8px;"
+            >
+                <button
+                    type="button"
+                    data-silogy="salin-portofolio"
+                    class="fi-btn fi-size-sm fi-color fi-color-gray"
+                    style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;border:1px solid rgba(128,128,128,.4);font-size:13px;"
+                    x-on:click="navigator.clipboard.writeText(@js($this->teksSalinPortofolio())).then(() => { tersalin = true; setTimeout(() => tersalin = false, 2500) })"
+                >
+                    <x-filament::icon icon="heroicon-o-clipboard-document" style="width:16px;height:16px;" />
+                    <span x-text="tersalin ? 'Tersalin — tempel di Excel' : 'Salin ke Excel'"></span>
+                </button>
+            </div>
+
             @include('filament.modules.penilaian.partials.tabel-workcloud', [
                 'kolomEvaluasi' => $kolomEvaluasi,
                 'rows' => $portofolioRows,

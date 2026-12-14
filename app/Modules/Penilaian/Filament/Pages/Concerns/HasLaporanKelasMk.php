@@ -49,6 +49,47 @@ trait HasLaporanKelasMk
     public array $columns = [];
 
     /**
+     * Portofolio sebagai teks bertab (TSV) untuk ditempel ke Excel: header,
+     * satu baris per mahasiswa (urut NIM), lalu rata-rata kelas. Desimal
+     * memakai koma agar terbaca sebagai angka di Excel berlokal Indonesia.
+     */
+    public function teksSalinPortofolio(): string
+    {
+        $angka = fn (?float $v): string => $v === null
+            ? ''
+            : str_replace('.', ',', rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') ?: '0');
+        $bersih = fn (string $t): string => trim((string) preg_replace('/[\t\r\n]+/', ' ', $t));
+
+        $nilaiEvaluasi = $this->getNilaiEvaluasiProperty();
+        $rataEvaluasi = $this->getRataRataEvaluasiProperty();
+
+        $header = ['No', 'NIM', 'Nama', 'Nilai Akhir', 'Grade'];
+        foreach ($this->kolomEvaluasi as $kolom) {
+            $header[] = $bersih($kolom['label']).' ('.$angka((float) $kolom['bobot']).'%)';
+        }
+        $baris = [implode("\t", $header)];
+
+        foreach ($this->portofolioRows as $i => $row) {
+            $sel = [(string) ($i + 1), $bersih((string) $row['nim']), $bersih((string) $row['nama']),
+                $angka($row['nilai_angka']), (string) ($row['nilai_huruf'] ?? '')];
+            foreach ($this->kolomEvaluasi as $kolom) {
+                $nilai = $nilaiEvaluasi[$row['id']][$kolom['id']] ?? null;
+                $sel[] = $angka($nilai === null ? null : (float) $nilai);
+            }
+            $baris[] = implode("\t", $sel);
+        }
+
+        $rata = ['', '', 'Rata-rata Kelas', $angka($this->getRataRataNilaiAkhirProperty()), (string) ($this->getHurufRataRataKelasProperty() ?? '')];
+        foreach ($this->kolomEvaluasi as $kolom) {
+            $v = $rataEvaluasi[$kolom['id']] ?? null;
+            $rata[] = $angka($v === null ? null : (float) $v);
+        }
+        $baris[] = implode("\t", $rata);
+
+        return implode("\n", $baris);
+    }
+
+    /**
      * Kolom laporan Portofolio, dikelompokkan per jenis penilaian (Evaluasi)
      * bukan per KomponenPenilaian — lihat PenilaianMatrixService::kolomEvaluasiDariKomponens().
      *

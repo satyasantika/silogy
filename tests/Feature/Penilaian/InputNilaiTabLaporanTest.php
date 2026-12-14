@@ -826,3 +826,19 @@ it('blok F menyatakan semua cpl tercapai bila tidak ada cpl di bawah target', fu
         ->assertSee('Semua CPL tercapai')
         ->assertDontSeeHtml('data-silogy="blok-rtl-cpl-CPL06"');
 });
+
+it('tombol Salin ke Excel di Portofolio menyalin TSV terurut NIM dengan header dan rata-rata kelas', function () {
+    $this->actingAs($this->dosen);
+    $fixtures = siapkanFixtureTabLaporan($this->dosen);
+
+    $test = Livewire::test(InputNilai::class)
+        ->set('kelasMkId', $fixtures['kelas']->id)
+        ->assertSeeHtml('data-silogy="salin-portofolio"');
+
+    $baris = explode("\n", $test->instance()->teksSalinPortofolio());
+
+    expect($baris[0])->toStartWith("No\tNIM\tNama\tNilai Akhir\tGrade")
+        ->and($baris[1])->toStartWith("1\t242151111100\tZaki Abdillah")
+        ->and($baris[2])->toStartWith("2\t242151111117\tSiti Samrotul Lulu\t69,5\tB+")
+        ->and(end($baris))->toContain('Rata-rata Kelas');
+});
