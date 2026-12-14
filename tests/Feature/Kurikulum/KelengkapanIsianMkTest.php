@@ -82,3 +82,13 @@ it('mengingatkan koordinator lewat notifikasi database sekali per 24 jam', funct
 
     expect($korma->notifications()->count())->toBe(1);
 });
+
+it('menampilkan status penarikan kelas dan penilaian dosen per mk', function () {
+    Livewire::test(KelengkapanIsianMk::class)
+        ->set('tableFilters.semua_mk.isActive', true)
+        ->set('tableFilters.semua_status.isActive', true)
+        ->assertSee('Belum ditarik')
+        ->assertSee('1 kelas · 1 mhs')
+        ->assertSee('Lengkap (1/1)')
+        ->assertSee('1 kelas · belum ada mhs');
+});

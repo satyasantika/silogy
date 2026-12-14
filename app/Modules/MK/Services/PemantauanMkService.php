@@ -141,6 +141,67 @@ class PemantauanMkService
     }
 
     /**
+     * Ringkasan kelas satu MK pada satu semester: sudah ditarik atau belum,
+     * dan sejauh mana nilainya terisi (ketat, semua kelas digabung).
+     *
+     * @return array{kelas: int, mahasiswa: int, terisi: int, total: int, persen: int, penarikan: 'belum_ditarik'|'tanpa_mahasiswa'|'sudah', penilaian: 'belum_ditarik'|'tanpa_mahasiswa'|'asesmen_belum_siap'|'belum'|'sebagian'|'lengkap'}
+     */
+    public function ringkasanKelas(Mk $mk, string $semesterId): array
+    {
+        $kelasList = KelasMk::query()
+            ->where('semester_id', $semesterId)
+            ->whereHas('mkUnit', fn ($q) => $q->where('mk_id', $mk->id))
+            ->with(['semester', 'mkUnit.mk'])
+            ->get();
+
+        $mahasiswa = 0;
+        $terisi = 0;
+        $total = 0;
+        $siap = true;
+
+        foreach ($kelasList as $kelas) {
+            $peserta = DB::table('kelas_mk_mahasiswa')->where('kelas_mk_id', $kelas->id)->count();
+            $mahasiswa += $peserta;
+
+            if ($kelas->kendalaPenugasan() !== null) {
+                $siap = false;
+
+                continue;
+            }
+
+            if ($peserta > 0) {
+                $ringkas = $this->matriks->kelengkapanKelas($kelas);
+                $terisi += (int) $ringkas['nilai_terisi'];
+                $total += (int) $ringkas['nilai_total'];
+            }
+        }
+
+        $penarikan = match (true) {
+            $kelasList->isEmpty() => 'belum_ditarik',
+            $mahasiswa === 0 => 'tanpa_mahasiswa',
+            default => 'sudah',
+        };
+
+        $penilaian = match (true) {
+            $penarikan !== 'sudah' => $penarikan,
+            ! $siap => 'asesmen_belum_siap',
+            $total === 0 || $terisi === 0 => 'belum',
+            $terisi < $total => 'sebagian',
+            default => 'lengkap',
+        };
+
+        return [
+            'kelas' => $kelasList->count(),
+            'mahasiswa' => $mahasiswa,
+            'terisi' => $terisi,
+            'total' => $total,
+            'persen' => $total > 0 ? (int) floor($terisi / $total * 100) : 0,
+            'penarikan' => $penarikan,
+            'penilaian' => $penilaian,
+        ];
+    }
+
+    /**
      * Alasan isian MK belum siap pada satu semester, atau null bila siap.
      * Bila sudah ada kelas, dipakai aturan penugasan kelas (termasuk total
      * bobot 100%); bila belum, cukup keberadaan CPMK hingga pemetaan.

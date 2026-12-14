@@ -62,8 +62,8 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
 
     public function getSubheading(): ?string
     {
-        return 'MK yang CPMK, Sub-CPMK, atau asesmennya belum lengkap pada semester terpilih. '
-            .'Bawaannya hanya MK yang punya kelas pada semester itu.';
+        return 'MK yang CPMK, Sub-CPMK, atau asesmennya belum lengkap pada semester terpilih, beserta status penarikan kelas dan penilaian dosen. '
+            .'Bawaannya hanya MK yang kelasnya sudah ditarik; aktifkan "Sertakan MK yang kelasnya belum ditarik" untuk melihat sisanya.';
     }
 
     public function semesterId(): ?string
@@ -135,6 +135,43 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
                 TextColumn::make('subcpmk')->label('Sub-CPMK')->state(fn (Mk $r): int => $this->ringkasan($r)['subcpmk'])->alignCenter(),
                 TextColumn::make('asesmen')->label('Asesmen')->state(fn (Mk $r): int => $this->ringkasan($r)['asesmen'])->alignCenter(),
                 TextColumn::make('pemetaan')->label('Pemetaan')->state(fn (Mk $r): int => $this->ringkasan($r)['pemetaan'])->alignCenter(),
+                TextColumn::make('kelas_ditarik')
+                    ->label('Kelas')
+                    ->badge()
+                    ->state(function (Mk $r): string {
+                        $k = $this->kelasRingkas($r);
+
+                        return match ($k['penarikan']) {
+                            'sudah' => $k['kelas'].' kelas · '.$k['mahasiswa'].' mhs',
+                            'tanpa_mahasiswa' => $k['kelas'].' kelas · belum ada mhs',
+                            default => 'Belum ditarik',
+                        };
+                    })
+                    ->color(fn (Mk $r): string => match ($this->kelasRingkas($r)['penarikan']) {
+                        'sudah' => 'success',
+                        'tanpa_mahasiswa' => 'warning',
+                        default => 'danger',
+                    }),
+                TextColumn::make('penilaian')
+                    ->label('Penilaian dosen')
+                    ->badge()
+                    ->state(function (Mk $r): string {
+                        $k = $this->kelasRingkas($r);
+
+                        return match ($k['penilaian']) {
+                            'lengkap' => 'Lengkap ('.$k['terisi'].'/'.$k['total'].')',
+                            'sebagian' => 'Sebagian '.$k['persen'].'% ('.$k['terisi'].'/'.$k['total'].')',
+                            'belum' => 'Belum mulai',
+                            'asesmen_belum_siap' => 'Menunggu asesmen',
+                            default => '—',
+                        };
+                    })
+                    ->color(fn (Mk $r): string => match ($this->kelasRingkas($r)['penilaian']) {
+                        'lengkap' => 'success',
+                        'sebagian' => 'warning',
+                        'belum' => 'danger',
+                        default => 'gray',
+                    }),
                 IconColumn::make('lengkap')
                     ->label('Siap')
                     ->boolean()
@@ -156,7 +193,7 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query),
                 Filter::make('semua_mk')
-                    ->label('Tampilkan semua MK kurikulum (termasuk yang belum punya kelas)')
+                    ->label('Sertakan MK yang kelasnya belum ditarik')
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query),
             ])
@@ -222,6 +259,23 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
 
         return $this->cacheRingkasan[$mk->id.'|'.$semesterId]
             ??= app(ResetIsianMkSemesterService::class)->ringkasan($mk, $semesterId);
+    }
+
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    protected array $cacheKelas = [];
+
+    /**
+     * @return array{kelas: int, mahasiswa: int, terisi: int, total: int, persen: int, penarikan: string, penilaian: string}
+     */
+    protected function kelasRingkas(Mk $mk): array
+    {
+        $semesterId = (string) $this->semesterId();
+
+        /** @var array{kelas: int, mahasiswa: int, terisi: int, total: int, persen: int, penarikan: string, penilaian: string} */
+        return $this->cacheKelas[$mk->id.'|'.$semesterId]
+            ??= app(PemantauanMkService::class)->ringkasanKelas($mk, $semesterId);
     }
 
     protected function kendala(Mk $mk): ?string
