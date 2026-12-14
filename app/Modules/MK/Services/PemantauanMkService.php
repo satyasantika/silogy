@@ -141,6 +141,27 @@ class PemantauanMkService
     }
 
     /**
+     * Alasan isian MK belum siap pada satu semester, atau null bila siap.
+     * Bila sudah ada kelas, dipakai aturan penugasan kelas (termasuk total
+     * bobot 100%); bila belum, cukup keberadaan CPMK hingga pemetaan.
+     */
+    public function kendalaIsian(Mk $mk, string $semesterId): ?string
+    {
+        $kelas = KelasMk::query()
+            ->where('semester_id', $semesterId)
+            ->whereHas('mkUnit', fn ($q) => $q->where('mk_id', $mk->id))
+            ->first();
+
+        if ($kelas instanceof KelasMk) {
+            return $kelas->kendalaPenugasan();
+        }
+
+        $semester = Semester::query()->find($semesterId);
+
+        return $semester instanceof Semester ? $this->kendalaTanpaKelas($mk, $semester) : 'Semester tidak ditemukan.';
+    }
+
+    /**
      * Semester tanpa kelas: kesiapan dinilai dari isian saja.
      */
     private function kendalaTanpaKelas(Mk $mk, Semester $semester): ?string
