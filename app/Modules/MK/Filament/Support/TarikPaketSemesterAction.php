@@ -131,7 +131,7 @@ final class TarikPaketSemesterAction
         $alasan = $service->penghalang($mk, $sumberId, $target);
 
         if ($alasan !== null) {
-            return new HtmlString('<p class="text-sm" style="color:#dc2626">'.e($alasan).'</p>');
+            return new HtmlString('<p class="text-sm silogy-aksen-merah">'.e($alasan).'</p>');
         }
 
         $r = $service->ringkasanSumber($mk, $sumberId);
