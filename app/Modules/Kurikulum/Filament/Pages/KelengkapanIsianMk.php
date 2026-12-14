@@ -131,47 +131,10 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
                     ->searchable()
                     ->description(fn (Mk $record): ?string => $record->adalahSalinan() ? 'Salinan prodi dari MK unit lain' : null),
                 TextColumn::make('koordinatorMk.full_name')->label('Koordinator')->placeholder('—'),
-                TextColumn::make('cpmk')->label('CPMK')->state(fn (Mk $r): int => $this->ringkasan($r)['cpmk'])->alignCenter(),
-                TextColumn::make('subcpmk')->label('Sub-CPMK')->state(fn (Mk $r): int => $this->ringkasan($r)['subcpmk'])->alignCenter(),
-                TextColumn::make('asesmen')->label('Asesmen')->state(fn (Mk $r): int => $this->ringkasan($r)['asesmen'])->alignCenter(),
-                TextColumn::make('pemetaan')->label('Pemetaan')->state(fn (Mk $r): int => $this->ringkasan($r)['pemetaan'])->alignCenter(),
-                TextColumn::make('kelas_ditarik')
-                    ->label('Kelas')
-                    ->badge()
-                    ->state(function (Mk $r): string {
-                        $k = $this->kelasRingkas($r);
-
-                        return match ($k['penarikan']) {
-                            'sudah' => $k['kelas'].' kelas · '.$k['mahasiswa'].' mhs',
-                            'tanpa_mahasiswa' => $k['kelas'].' kelas · belum ada mhs',
-                            default => 'Belum ditarik',
-                        };
-                    })
-                    ->color(fn (Mk $r): string => match ($this->kelasRingkas($r)['penarikan']) {
-                        'sudah' => 'success',
-                        'tanpa_mahasiswa' => 'warning',
-                        default => 'danger',
-                    }),
-                TextColumn::make('penilaian')
-                    ->label('Penilaian dosen')
-                    ->badge()
-                    ->state(function (Mk $r): string {
-                        $k = $this->kelasRingkas($r);
-
-                        return match ($k['penilaian']) {
-                            'lengkap' => 'Lengkap ('.$k['terisi'].'/'.$k['total'].')',
-                            'sebagian' => 'Sebagian '.$k['persen'].'% ('.$k['terisi'].'/'.$k['total'].')',
-                            'belum' => 'Belum mulai',
-                            'asesmen_belum_siap' => 'Menunggu asesmen',
-                            default => '—',
-                        };
-                    })
-                    ->color(fn (Mk $r): string => match ($this->kelasRingkas($r)['penilaian']) {
-                        'lengkap' => 'success',
-                        'sebagian' => 'warning',
-                        'belum' => 'danger',
-                        default => 'gray',
-                    }),
+                TextColumn::make('rincian')
+                    ->label('Rincian')
+                    ->html()
+                    ->state(fn (Mk $r): string => $this->rincianHtml($r)),
                 IconColumn::make('lengkap')
                     ->label('Siap')
                     ->boolean()
@@ -276,6 +239,45 @@ class KelengkapanIsianMk extends Page implements HasActions, HasTable
         /** @var array{kelas: int, mahasiswa: int, terisi: int, total: int, persen: int, penarikan: string, penilaian: string} */
         return $this->cacheKelas[$mk->id.'|'.$semesterId]
             ??= app(PemantauanMkService::class)->ringkasanKelas($mk, $semesterId);
+    }
+
+    /**
+     * Satu sel, satu baris per butir: isian (CPMK → pemetaan), lalu status
+     * penarikan kelas dan penilaian dosen.
+     */
+    protected function rincianHtml(Mk $mk): string
+    {
+        $i = $this->ringkasan($mk);
+        $k = $this->kelasRingkas($mk);
+
+        $kelas = match ($k['penarikan']) {
+            'sudah' => [$k['kelas'].' kelas · '.$k['mahasiswa'].' mhs', 'hijau'],
+            'tanpa_mahasiswa' => [$k['kelas'].' kelas · belum ada mhs', 'amber'],
+            default => ['Belum ditarik', 'merah'],
+        };
+
+        $penilaian = match ($k['penilaian']) {
+            'lengkap' => ['Lengkap ('.$k['terisi'].'/'.$k['total'].')', 'hijau'],
+            'sebagian' => ['Sebagian '.$k['persen'].'% ('.$k['terisi'].'/'.$k['total'].')', 'amber'],
+            'belum' => ['Belum mulai', 'merah'],
+            'asesmen_belum_siap' => ['Menunggu asesmen', 'amber'],
+            default => ['—', null],
+        };
+
+        $baris = [
+            ['CPMK', (string) $i['cpmk'], null],
+            ['Sub-CPMK', (string) $i['subcpmk'], null],
+            ['Asesmen', (string) $i['asesmen'], null],
+            ['Pemetaan', (string) $i['pemetaan'], null],
+            ['Kelas', $kelas[0], $kelas[1]],
+            ['Penilaian', $penilaian[0], $penilaian[1]],
+        ];
+
+        return collect($baris)
+            ->map(fn (array $b): string => '<div>'.e($b[0]).': '
+                .($b[2] !== null ? '<span class="silogy-aksen-'.$b[2].'">'.e($b[1]).'</span>' : '<strong>'.e($b[1]).'</strong>')
+                .'</div>')
+            ->implode('');
     }
 
     protected function kendala(Mk $mk): ?string
