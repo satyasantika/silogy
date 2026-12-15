@@ -17,6 +17,7 @@ use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\RichEditor;
@@ -282,6 +283,12 @@ class CplResource extends Resource
                 ->authorizeReorder(fn (): bool => auth()->user()?->can('kelola_cpl') ?? false)
                 ->recordActions([
                     EditAction::make(),
+                    DeleteAction::make()
+                        ->visible(fn (Cpl $record): bool => static::scopedTimKurikulumUnitIds()->contains($record->academic_unit_id))
+                        ->disabled(fn (Cpl $record): bool => ! $record->belumDiinteraksikan())
+                        ->tooltip(fn (Cpl $record): ?string => $record->belumDiinteraksikan()
+                            ? null
+                            : 'Tidak bisa dihapus: sudah terhubung ke data lain. Lepas keterkaitannya dulu.'),
                 ])
                 ->toolbarActions([
                     BulkActionGroup::make([

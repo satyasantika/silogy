@@ -2,9 +2,11 @@
 
 use App\Models\User;
 use App\Modules\BoK\Filament\Resources\BokResource\Pages\EditBok;
+use App\Modules\BoK\Filament\Resources\BokResource\Pages\ListBoks;
 use App\Modules\BoK\Models\Bok;
 use App\Modules\BoK\Models\BokKodeOverride;
 use App\Modules\CPL\Filament\Resources\CplResource\Pages\EditCpl;
+use App\Modules\CPL\Filament\Resources\CplResource\Pages\ListCpls;
 use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplBok;
 use App\Modules\CPL\Models\CplKodeOverride;
@@ -126,3 +128,43 @@ it('cpl asing yang tidak teradaptasi sama sekali tidak bisa ditemukan lewat hala
 
     Livewire::test(EditCpl::class, ['record' => $cplUnivTanpaAdaptasi->getKey()]);
 })->throws(ModelNotFoundException::class);
+
+it('daftar cpl: tombol hapus per baris tampil, aktif bila belum terhubung, nonaktif bila sudah terhubung', function () {
+    $kurikulum = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id,
+        'nama' => 'Kurikulum Hapus',
+        'tahun' => 2026,
+        'is_active' => true,
+    ]);
+    KurikulumTerpilih::set($kurikulum->id);
+    $bebas = Cpl::factory()->forKurikulum($kurikulum)->create();
+    $terhubung = Cpl::factory()->forKurikulum($kurikulum)->create();
+    $bok = Bok::factory()->forKurikulum($kurikulum)->create();
+    CplBok::query()->create(['cpl_id' => $terhubung->id, 'bok_id' => $bok->id]);
+
+    Livewire::test(ListCpls::class)
+        ->assertTableActionVisible('delete', $bebas)
+        ->assertTableActionEnabled('delete', $bebas)
+        ->assertTableActionDisabled('delete', $terhubung)
+        ->callTableAction('delete', $bebas);
+
+    expect(Cpl::query()->find($bebas->id))->toBeNull()
+        ->and(Cpl::query()->find($terhubung->id))->not->toBeNull();
+});
+
+it('daftar bok: tombol hapus per baris menghapus satu BoK yang belum terhubung', function () {
+    $kurikulum = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id,
+        'nama' => 'Kurikulum Hapus',
+        'tahun' => 2026,
+        'is_active' => true,
+    ]);
+    KurikulumTerpilih::set($kurikulum->id);
+    $bok = Bok::factory()->forKurikulum($kurikulum)->create();
+
+    Livewire::test(ListBoks::class)
+        ->assertTableActionEnabled('delete', $bok)
+        ->callTableAction('delete', $bok);
+
+    expect(Bok::query()->find($bok->id))->toBeNull();
+});

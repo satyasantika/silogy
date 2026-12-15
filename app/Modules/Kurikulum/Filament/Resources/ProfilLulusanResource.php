@@ -16,6 +16,7 @@ use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -186,6 +187,7 @@ class ProfilLulusanResource extends Resource
                 ->selectable(false)
                 ->recordActions([
                     EditAction::make(),
+                    DeleteAction::make(),
                 ]),
             [
                 Split::make([
