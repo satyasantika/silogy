@@ -16,9 +16,7 @@ use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
-use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
@@ -289,11 +287,6 @@ class CplResource extends Resource
                         ->tooltip(fn (Cpl $record): ?string => $record->belumDiinteraksikan()
                             ? null
                             : 'Tidak bisa dihapus: sudah terhubung ke data lain. Lepas keterkaitannya dulu.'),
-                ])
-                ->toolbarActions([
-                    BulkActionGroup::make([
-                        DeleteBulkAction::make(),
-                    ]),
                 ]),
             [
                 Split::make([

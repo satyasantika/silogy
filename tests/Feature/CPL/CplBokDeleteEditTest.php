@@ -168,3 +168,16 @@ it('daftar bok: tombol hapus per baris menghapus satu BoK yang belum terhubung',
 
     expect(Bok::query()->find($bok->id))->toBeNull();
 });
+
+it('daftar cpl dan bok tidak punya hapus massal; hapus hanya per baris', function () {
+    $kurikulum = Kurikulum::query()->create([
+        'academic_unit_id' => $this->prodi->id,
+        'nama' => 'Kurikulum Massal',
+        'tahun' => 2026,
+        'is_active' => true,
+    ]);
+    KurikulumTerpilih::set($kurikulum->id);
+
+    expect(Livewire::test(ListCpls::class)->instance()->getTable()->getBulkActions())->toBeEmpty();
+    expect(Livewire::test(ListBoks::class)->instance()->getTable()->getBulkActions())->toBeEmpty();
+});
