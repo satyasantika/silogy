@@ -233,13 +233,23 @@ class BokResource extends Resource
             return [];
         }
 
-        return Cpl::query()
-            ->where('kurikulum_id', $kurikulumId)
+        $kurikulum = Kurikulum::query()->find($kurikulumId);
+
+        if ($kurikulum === null) {
+            return [];
+        }
+
+        // Sama dengan daftar CPL prodi: termasuk CPL universitas/fakultas
+        // yang tampil lewat adaptasi MK.
+        $cpls = CplBokAdaptasiScope::scopeVisibleCpl(Cpl::query(), $kurikulumId)
             ->orderBy('urutan')
             ->orderBy('kode')
-            ->get()
+            ->get();
+        $kode = CplBokAdaptasiScope::displayKodeMapCpl($cpls, (string) $kurikulum->academic_unit_id);
+
+        return $cpls
             ->mapWithKeys(fn (Cpl $cpl): array => [
-                (string) $cpl->id => $cpl->kode.' – '.Str::limit(trim(strip_tags((string) $cpl->deskripsi)), 60),
+                (string) $cpl->id => $kode[$cpl->id].' – '.Str::limit(trim(strip_tags((string) $cpl->deskripsi)), 60),
             ])
             ->all();
     }

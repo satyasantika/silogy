@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\BoK\Filament\Resources\BokResource;
 use App\Modules\BoK\Filament\Resources\BokResource\Pages\CreateBok;
 use App\Modules\BoK\Models\Bok;
 use App\Modules\CPL\Filament\Resources\CplResource\Pages\CreateCpl;
@@ -16,6 +17,7 @@ use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Modules\MK\Filament\Resources\MkResource\Pages\CreateMk;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkCpmk;
+use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Modules\Penilaian\Filament\Resources\KomponenPenilaianResource\Pages\CreateKomponenPenilaian;
 use App\Modules\Penilaian\Models\Evaluasi;
@@ -103,6 +105,40 @@ it('bok baru langsung terpetakan ke beberapa cpl yang dipilih', function () {
 
     expect(CplBok::query()->where('bok_id', $bok->id)->pluck('cpl_id')->sort()->values()->all())
         ->toEqual(collect([$cpl1->id, $cpl2->id])->sort()->values()->all());
+});
+
+it('bok baru bisa memetakan cpl universitas yang tampil lewat adaptasi mk', function () {
+    $this->actingAs(User::query()->where('username', 'timkur')->firstOrFail());
+    $univ = AcademicUnit::query()->where('type', 'university')->firstOrFail();
+    $kurikulumUniv = Kurikulum::query()->create([
+        'academic_unit_id' => $univ->id,
+        'nama' => 'Kurikulum Univ Uji',
+        'tahun' => 2026,
+        'is_active' => true,
+    ]);
+    $mkUniv = Mk::factory()->forKurikulum($kurikulumUniv)->create();
+    $cplUniv = Cpl::factory()->forKurikulum($kurikulumUniv)->create();
+    $cplLainUniv = Cpl::factory()->forKurikulum($kurikulumUniv)->create();
+    $bokUniv = Bok::factory()->forKurikulum($kurikulumUniv)->create();
+    $cplBok = CplBok::query()->create(['cpl_id' => $cplUniv->id, 'bok_id' => $bokUniv->id]);
+    CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $mkUniv->id, 'bobot' => 100]);
+    MkUnit::factory()->forKurikulum($this->kurikulum)->forMk($mkUniv)->create(['is_active' => true]);
+
+    expect(BokResource::cplOptions())->toHaveKey($cplUniv->id)->not->toHaveKey($cplLainUniv->id);
+
+    Livewire::test(CreateBok::class)
+        ->fillForm([
+            'academic_unit_id' => $this->prodi->id,
+            'kode' => 'BOK-U1',
+            'nama' => 'BoK dengan CPL universitas',
+            'cpl_ids' => [$cplUniv->id],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $bok = Bok::query()->where('kode', 'BOK-U1')->firstOrFail();
+
+    expect(CplBok::query()->where('bok_id', $bok->id)->pluck('cpl_id')->all())->toBe([$cplUniv->id]);
 });
 
 it('mk baru dipetakan ke pasangan cpl-bok terpilih dengan bobot dibagi rata hingga 100', function () {
