@@ -7,6 +7,7 @@ use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplKodeOverride;
 use App\Modules\CPL\Models\CplProfilLulusan;
 use App\Modules\CPL\Services\CplResetService;
+use App\Modules\CPL\Support\KodeCpl;
 use App\Modules\Kurikulum\Filament\Support\BannerKurikulumDikerjakan;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasKurikulumPipelineNav;
 use App\Modules\Kurikulum\Models\Kurikulum;
@@ -293,7 +294,7 @@ class ListCpls extends ListRecords
 
         $existing = Cpl::query()
             ->where('kurikulum_id', $kurikulumId)
-            ->where('kode', $data['kode'])
+            ->where('kode', KodeCpl::normalisasi($data['kode']))
             ->first();
 
         if ($existing) {

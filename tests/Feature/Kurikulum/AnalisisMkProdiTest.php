@@ -62,7 +62,7 @@ function siapkanFixtureDuaAngkatan(AcademicUnit $prodi, Kurikulum $kurikulum, Us
     $kmmBaru = KelasMkMahasiswa::query()->create(['kelas_mk_id' => $kelas->id, 'mahasiswa_id' => $mahasiswaBaru->id]);
 
     $cpmk = Cpmk::factory()->forMk($mk)->untukSemester($semester->id)->create();
-    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL02']);
+    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL-02']);
     $bok = Bok::factory()->forAcademicUnit($prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
     $cplMk = CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $mk->id, 'bobot' => 100]);
@@ -248,7 +248,7 @@ it('menormalisasi kontribusi MK per CPL jadi tepat 100% dan tetap membawa bobot 
     KurikulumTerpilih::set($this->kurikulum->id);
 
     $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create([
-        'kode' => 'CPL01',
+        'kode' => 'CPL-01',
         'deskripsi' => 'Menunjukkan sikap bertakwa dan menjunjung etika akademik.',
     ]);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
@@ -284,7 +284,7 @@ it('menormalisasi kontribusi MK per CPL jadi tepat 100% dan tetap membawa bobot 
 
     // Bobot mentah 9,30 + 13,95; SKS sama (2) → bobot×SKS 18,6 : 27,9 → porsi 40% : 60%.
     $test = Livewire::test(AnalisisMkProdi::class)
-        ->assertSee('CPL01', escape: false)
+        ->assertSee('CPL-01', escape: false)
         ->assertSee('Agama (KU21511001)', escape: false)
         ->assertSee('Pancasila (KU21512001)', escape: false)
         ->assertSee('40%', escape: false)
@@ -294,7 +294,7 @@ it('menormalisasi kontribusi MK per CPL jadi tepat 100% dan tetap membawa bobot 
     $pemetaan = $test->get('pemetaanCplMk');
 
     expect($pemetaan)->toHaveCount(1)
-        ->and($pemetaan[0]['cpl_kode'])->toBe('CPL01')
+        ->and($pemetaan[0]['cpl_kode'])->toBe('CPL-01')
         ->and($pemetaan[0]['mk_rows'])->toHaveCount(2)
         ->and($pemetaan[0]['mk_rows'][0]['nama'])->toBe('Agama')
         ->and($pemetaan[0]['mk_rows'][0]['sks'])->toBe(2)
@@ -309,7 +309,7 @@ it('membulatkan kontribusi ke 2 desimal dengan sisa dikoreksi agar total per CPL
     $this->actingAs($this->kaprodi);
     KurikulumTerpilih::set($this->kurikulum->id);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL07']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-07']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
 
@@ -339,7 +339,7 @@ it('memperhitungkan SKS saat menormalisasi kontribusi MK per CPL', function () {
     $this->actingAs($this->kaprodi);
     KurikulumTerpilih::set($this->kurikulum->id);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL10']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-10']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
 
@@ -502,7 +502,7 @@ it('menghitung ketercapaian CPL tertimbang menurut kontribusi MK, bukan rata-rat
     $this->seed(EvaluasiSeeder::class);
     $this->actingAs($this->kaprodi);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL08']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-08']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
 
@@ -513,7 +513,7 @@ it('menghitung ketercapaian CPL tertimbang menurut kontribusi MK, bukan rata-rat
     buatMkPenyumbangCpl($this->prodi, $this->dosen, $cplBok, 'Pemrograman', 'KU21522002', 35, [$mahasiswa->id => 50]);
 
     $hasilAnalisis = Livewire::test(AnalisisMkProdi::class)->get('hasilAnalisis');
-    $cplGroup = collect($hasilAnalisis['pemetaan'])->firstWhere('cpl_kode', 'CPL08');
+    $cplGroup = collect($hasilAnalisis['pemetaan'])->firstWhere('cpl_kode', 'CPL-08');
 
     expect($cplGroup['mk_rows'][0]['kontribusi'])->toBe(30.0)
         ->and($cplGroup['mk_rows'][1]['kontribusi'])->toBe(70.0)
@@ -528,7 +528,7 @@ it('menekan ketercapaian sesuai kontribusi MK yang belum ditempuh (tanpa renorma
     $this->seed(EvaluasiSeeder::class);
     $this->actingAs($this->kaprodi);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL09']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-09']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
 
@@ -544,7 +544,7 @@ it('menekan ketercapaian sesuai kontribusi MK yang belum ditempuh (tanpa renorma
     ]);
 
     $hasilAnalisis = Livewire::test(AnalisisMkProdi::class)->get('hasilAnalisis');
-    $ketercapaian = collect($hasilAnalisis['pemetaan'])->firstWhere('cpl_kode', 'CPL09')['ketercapaian'];
+    $ketercapaian = collect($hasilAnalisis['pemetaan'])->firstWhere('cpl_kode', 'CPL-09')['ketercapaian'];
 
     // Lengkap: (100×30 + 50×70) / 100 = 65. Sebagian (hanya MK 70%): 80×70 / 100 = 56.
     // Rerata CPL = (65 + 56) / 2 = 60,5 — belum ada yang ≥ target 75.
@@ -591,7 +591,7 @@ it('menandai baris MK success/warning menurut rerata vs target, tanpa tanda bila
 it('menampilkan "menunggu selesai penilaian" bila CPL belum punya hasil kalkulasi', function () {
     $this->actingAs($this->kaprodi);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL03']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-03']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
     $mk = Mk::factory()->create(['academic_unit_id' => $this->prodi->id]);
@@ -613,7 +613,7 @@ it('radarPerCpl menyusun label dan data rerata per MK penyumbang CPL', function 
     $radarPerCpl = $test->get('radarPerCpl');
 
     expect($radarPerCpl)->toHaveCount(1)
-        ->and($radarPerCpl[0]['cpl_kode'])->toBe('CPL02')
+        ->and($radarPerCpl[0]['cpl_kode'])->toBe('CPL-02')
         ->and($radarPerCpl[0]['ada_data'])->toBeTrue()
         ->and($radarPerCpl[0]['labels'])->toHaveCount(1)
         ->and($radarPerCpl[0]['data'][0])->toBe(70.0);
@@ -622,7 +622,7 @@ it('radarPerCpl menyusun label dan data rerata per MK penyumbang CPL', function 
 it('radarPerCpl menandai ada_data false bila CPL belum punya hasil kalkulasi', function () {
     $this->actingAs($this->kaprodi);
 
-    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL04']);
+    $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create(['kode' => 'CPL-04']);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
     $mk = Mk::factory()->create(['academic_unit_id' => $this->prodi->id]);
@@ -850,7 +850,7 @@ it('capaianCplMahasiswa merangkum rerata nilai_akhir lintas MK pada kurikulum ya
     $kelas = KelasMk::query()->create(['mk_unit_id' => $mkUnit->id, 'semester_id' => $semester->id, 'kode_kelas' => 'A', 'dosen_pengampu_id' => $this->dosen->id]);
     $kmm = KelasMkMahasiswa::query()->create(['kelas_mk_id' => $kelas->id, 'mahasiswa_id' => $mahasiswa->id]);
 
-    $cpl = Cpl::factory()->forKurikulum($this->kurikulum)->create(['kode' => 'CPL05']);
+    $cpl = Cpl::factory()->forKurikulum($this->kurikulum)->create(['kode' => 'CPL-05']);
 
     HasilCplMk::query()->create([
         'cpl_id' => $cpl->id,
@@ -863,6 +863,6 @@ it('capaianCplMahasiswa merangkum rerata nilai_akhir lintas MK pada kurikulum ya
     $capaian = app(IpkKumulatifService::class)->capaianCplMahasiswa($mahasiswa->id, $this->kurikulum);
 
     expect($capaian)->toHaveCount(1)
-        ->and($capaian[0]['cpl_kode'])->toBe('CPL05')
+        ->and($capaian[0]['cpl_kode'])->toBe('CPL-05')
         ->and($capaian[0]['nilai_rata_rata'])->toBe(80.0);
 });

@@ -7,6 +7,7 @@ use App\Modules\CPL\Filament\Resources\CplResource\Pages\EditCpl;
 use App\Modules\CPL\Filament\Resources\CplResource\Pages\ListCpls;
 use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplKodeOverride;
+use App\Modules\CPL\Support\KodeCpl;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasKurikulumTerpilihFilter;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasTimKurikulumUnitScope;
 use App\Modules\Kurikulum\Models\Kurikulum;
@@ -205,7 +206,7 @@ class CplResource extends Resource
                                     return;
                                 }
 
-                                if (Cpl::query()->where('academic_unit_id', $unitId)->where('kode', $value)->exists()) {
+                                if (Cpl::query()->where('academic_unit_id', $unitId)->where('kode', KodeCpl::normalisasi($value))->exists()) {
                                     $fail('Kode sudah dipakai CPL lain pada unit ini.');
 
                                     return;

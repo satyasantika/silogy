@@ -4,6 +4,7 @@ namespace App\Modules\MK\Services;
 
 use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplMk;
+use App\Modules\CPL\Support\KodeCpl;
 use App\Modules\MK\Models\Cpmk;
 use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkCpmk;
@@ -17,7 +18,7 @@ class CpmkCplPemetaanService
      */
     public static function validasiKodeCplUntukMk(string $kodeCpl, Mk|string $mk): array
     {
-        $kodeCpl = trim($kodeCpl);
+        $kodeCpl = KodeCpl::normalisasi(trim($kodeCpl)) ?? '';
 
         if ($kodeCpl === '') {
             return ['valid' => true, 'keterangan' => ''];
@@ -62,7 +63,7 @@ class CpmkCplPemetaanService
      */
     public static function petakanCpmkKeCpl(Cpmk $cpmk, string $kodeCpl): void
     {
-        $kodeCpl = trim($kodeCpl);
+        $kodeCpl = KodeCpl::normalisasi(trim($kodeCpl)) ?? '';
 
         if ($kodeCpl === '') {
             return;

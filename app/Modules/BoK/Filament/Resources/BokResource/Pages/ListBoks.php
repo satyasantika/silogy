@@ -8,6 +8,7 @@ use App\Modules\BoK\Models\BokKodeOverride;
 use App\Modules\BoK\Services\BokResetService;
 use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplBok;
+use App\Modules\CPL\Support\KodeCpl;
 use App\Modules\Kurikulum\Filament\Support\BannerKurikulumDikerjakan;
 use App\Modules\Kurikulum\Filament\Support\Concerns\HasKurikulumPipelineNav;
 use App\Modules\Kurikulum\Models\Kurikulum;
@@ -284,7 +285,7 @@ class ListBoks extends ListRecords
         foreach ($this->kodeCplDariBaris($data['kode_cpl']) as $kodeCpl) {
             $cpl = Cpl::query()
                 ->where('kurikulum_id', $kurikulumId)
-                ->where('kode', $kodeCpl)
+                ->where('kode', KodeCpl::normalisasi($kodeCpl))
                 ->first();
 
             if ($cpl) {
@@ -324,7 +325,7 @@ class ListBoks extends ListRecords
         foreach ($kodes as $kode) {
             $cplAda = Cpl::query()
                 ->where('kurikulum_id', $kurikulumId)
-                ->where('kode', $kode)
+                ->where('kode', KodeCpl::normalisasi($kode))
                 ->exists();
 
             if (! $cplAda) {

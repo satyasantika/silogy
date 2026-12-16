@@ -2,9 +2,11 @@
 
 namespace App\Modules\CPL\Models;
 
+use App\Modules\CPL\Support\KodeCpl;
 use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Simulasi\Models\Concerns\BerRanahSimulasi;
 use App\Support\Concerns\LogsSilogyActivity;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,6 +36,18 @@ class CplKodeOverride extends Model
     protected $casts = [
         'urutan' => 'integer',
     ];
+
+    /**
+     * Kode disimpan dalam format baku CPL-NN (lihat KodeCpl).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function kode(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $nilai): ?string => KodeCpl::normalisasi($nilai),
+        );
+    }
 
     /**
      * @return BelongsTo<AcademicUnit, $this>

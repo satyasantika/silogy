@@ -79,7 +79,7 @@ function siapkanFixtureTabLaporan(User $dosen): array
     ]);
 
     $cpmk = Cpmk::factory()->forMk($mk)->untukSemester($semester->id)->create(['kode' => 'CPMK-1']);
-    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL06']);
+    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL-06']);
     $bok = Bok::factory()->forAcademicUnit($prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
     $cplMk = CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $mk->id, 'bobot' => 100]);
@@ -339,7 +339,7 @@ it('header kolom Portofolio menulis bobot dalam kurung di bawah label lalu baris
     $thead = substr($html, $mulai, strpos($html, '</thead>', $mulai) - $mulai);
 
     expect($thead)->toMatch('/Quiz<\/span>\s*<span[^>]*>\s*\(100%\)\s*<\/span>/')
-        ->toMatch('/\(100%\).*CPL:.*CPL06/s')
+        ->toMatch('/\(100%\).*CPL:.*CPL-06/s')
         ->toMatch('/UAS<\/span>\s*<span[^>]*>\s*\(0%\)\s*<\/span>/');
 });
 
@@ -401,7 +401,7 @@ it('menjalankan kalkulasi CPL sinkron dan menampilkan ketercapaian CPL kelas', f
 
     $test = Livewire::test(InputNilai::class)
         ->set('kelasMkId', $fixtures['kelas']->id)
-        ->assertSee('CPL06', escape: false)
+        ->assertSee('CPL-06', escape: false)
         ->assertSee('75', escape: false)
         ->assertSee('Tercapai', escape: false)
         ->assertSee('Kuis', escape: false);
@@ -411,7 +411,7 @@ it('menjalankan kalkulasi CPL sinkron dan menampilkan ketercapaian CPL kelas', f
     $ketercapaian = $test->get('ketercapaianCpl');
 
     expect($ketercapaian)->toHaveCount(1)
-        ->and($ketercapaian[0]['cpl_kode'])->toBe('CPL06')
+        ->and($ketercapaian[0]['cpl_kode'])->toBe('CPL-06')
         ->and($ketercapaian[0]['rata_rata'])->toBe(75.0)
         ->and($ketercapaian[0]['tercapai'])->toBeTrue()
         ->and($ketercapaian[0]['kontribusi'][0]['nama'])->toBe('Kuis')
@@ -516,7 +516,7 @@ it('menyusun rincian CPL-CPMK-SubCPMK dengan rowspan dan PK x RN yang benar', fu
 
     $baris = $detail[0];
 
-    expect($baris['cpl_kode'])->toBe('CPL06')
+    expect($baris['cpl_kode'])->toBe('CPL-06')
         ->and($baris['cpl_rowspan'])->toBe(1)
         ->and($baris['cpl_awal'])->toBeTrue()
         ->and($baris['cpl_rata_rata'])->toBe(75.0)
@@ -552,7 +552,7 @@ it('menampilkan baris rekapitulasi ketercapaian MK terhadap CPL di penutup tabel
         ->assertSee('Target Kelulusan CPL', escape: false)
         ->assertSee('Rata-rata Ketercapaian', escape: false);
 
-    // Fixture hanya punya 1 CPL (CPL06) dengan rata-rata 75.0, dan target
+    // Fixture hanya punya 1 CPL (CPL-06) dengan rata-rata 75.0, dan target
     // fallback (tidak ada Kurikulum aktif eksplisit) juga 75 — jadi rata-rata
     // keseluruhan CPL = 75.0.
     expect($test->instance()->getRataRataKeseluruhanCplProperty())->toBe(75.0);
@@ -766,7 +766,7 @@ it('radarData menyusun label dan nilai untuk keempat grafik jaring laba-laba', f
 
     $radar = $test->instance()->getRadarDataProperty();
 
-    expect($radar['cpl']['labels'])->toBe(['CPL06'])
+    expect($radar['cpl']['labels'])->toBe(['CPL-06'])
         ->and($radar['cpl']['data'])->toBe([75.0])
         ->and($radar['cpmk']['labels'])->toBe(['CPMK-1'])
         ->and($radar['cpmk']['data'])->toBe([75.0])
@@ -777,8 +777,8 @@ it('radarData menyusun label dan nilai untuk keempat grafik jaring laba-laba', f
 });
 
 /**
- * Naikkan target kurikulum di atas capaian fixture (CPL06 = 75) supaya
- * CPL06 menjadi "tidak tercapai".
+ * Naikkan target kurikulum di atas capaian fixture (CPL-06 = 75) supaya
+ * CPL-06 menjadi "tidak tercapai".
  */
 function naikkanTargetKurikulumTabLaporan(KelasMk $kelas, int $target = 80): void
 {
@@ -799,7 +799,7 @@ it('blok F menampilkan cpl yang tidak tercapai dan dosen pengampu dapat menyimpa
     $test = Livewire::test(InputNilai::class)
         ->set('kelasMkId', $fixtures['kelas']->id)
         ->assertSee('F. Analisis &amp; Rencana Tindak Lanjut', escape: false)
-        ->assertSeeHtml('data-silogy="blok-rtl-cpl-CPL06"')
+        ->assertSeeHtml('data-silogy="blok-rtl-cpl-CPL-06"')
         ->assertSee('Simpan catatan')
         ->assertSee('— belum diisi —');
 
@@ -824,7 +824,7 @@ it('blok F menyatakan semua cpl tercapai bila tidak ada cpl di bawah target', fu
         ->set('kelasMkId', $fixtures['kelas']->id)
         ->assertSee('F. Analisis &amp; Rencana Tindak Lanjut', escape: false)
         ->assertSee('Semua CPL tercapai')
-        ->assertDontSeeHtml('data-silogy="blok-rtl-cpl-CPL06"');
+        ->assertDontSeeHtml('data-silogy="blok-rtl-cpl-CPL-06"');
 });
 
 it('tombol Salin ke Excel di Portofolio menyalin TSV terurut NIM dengan header dan rata-rata kelas', function () {

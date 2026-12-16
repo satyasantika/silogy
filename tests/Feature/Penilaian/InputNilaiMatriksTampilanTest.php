@@ -62,7 +62,7 @@ function siapkanFixtureTampilanMatriks(User $dosen): array
     ]);
 
     $cpmk = Cpmk::factory()->forMk($mk)->untukSemester($semester->id)->create();
-    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL06']);
+    $cpl = Cpl::factory()->forAcademicUnit($prodi)->create(['kode' => 'CPL-06']);
     $bok = Bok::factory()->forAcademicUnit($prodi)->create();
     $cplBok = CplBok::query()->create(['cpl_id' => $cpl->id, 'bok_id' => $bok->id, 'bobot' => 100]);
     $cplMk = CplMk::query()->create(['cpl_bok_id' => $cplBok->id, 'mk_id' => $mk->id, 'bobot' => 100]);
@@ -135,7 +135,7 @@ it('menyusun metadata kolom matriks sesuai bobot, evaluasi, dan cpl', function (
     expect($columns)->toHaveCount(2)
         ->and($columns[0]['asesmen'])->toBe('Asesmen01')
         ->and($columns[0]['evaluasi_kode'])->toBe('quiz')
-        ->and($columns[0]['cpl'])->toBe('CPL06')
+        ->and($columns[0]['cpl'])->toBe('CPL-06')
         ->and($columns[0]['bobot'])->toBe(8.0);
 });
 
@@ -147,7 +147,7 @@ it('menampilkan header kolom, baris mahasiswa, dan baris rata-rata kelas sesuai 
         ->set('kelasMkId', $fixtures['kelas']->id)
         ->assertSee('Asesmen01', escape: false)
         ->assertSee('quiz', escape: false)
-        ->assertSee('CPL06', escape: false)
+        ->assertSee('CPL-06', escape: false)
         ->assertSee('8%', escape: false)
         ->assertSee('242151111117', escape: false)
         ->assertSee('Siti Samrotul Lulu', escape: false)

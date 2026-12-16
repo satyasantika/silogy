@@ -70,7 +70,7 @@ it('menyusun rencana evaluasi per grup kategori evaluasi', function () {
         'deskripsi' => 'Mampu menerapkan konsep dasar.',
     ]);
     $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create([
-        'kode' => 'CPL06',
+        'kode' => 'CPL-06',
         'deskripsi' => 'Menguasai landasan keilmuan.',
     ]);
     $bok = Bok::factory()->forAcademicUnit($this->prodi)->create();
@@ -111,8 +111,8 @@ it('menyusun rencana evaluasi per grup kategori evaluasi', function () {
         ->and($quizRow['asesmen'])->toHaveCount(1)
         ->and($quizRow['asesmen'][0]['kode'])->toBe('Asesmen01')
         ->and($quizRow['bobot_total'])->toBe(8.0)
-        ->and(collect($quizRow['cpls'])->pluck('kode'))->toContain('CPL06')
-        ->and(collect($quizRow['cpls'])->firstWhere('kode', 'CPL06')['deskripsi'])->toBe('Menguasai landasan keilmuan.')
+        ->and(collect($quizRow['cpls'])->pluck('kode'))->toContain('CPL-06')
+        ->and(collect($quizRow['cpls'])->firstWhere('kode', 'CPL-06')['deskripsi'])->toBe('Menguasai landasan keilmuan.')
         ->and(collect($quizRow['cpmks'])->pluck('kode'))->toContain('CPMK-1')
         ->and(collect($quizRow['cpmks'])->firstWhere('kode', 'CPMK-1')['deskripsi'])->toBe('Mampu menerapkan konsep dasar.')
         ->and($rencana['total_bobot'])->toBe(8.0);
