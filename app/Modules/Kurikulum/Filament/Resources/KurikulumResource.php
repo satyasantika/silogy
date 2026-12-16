@@ -28,6 +28,7 @@ use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\RichEditor;
@@ -395,6 +396,17 @@ class KurikulumResource extends Resource
                         'class' => 'silogy-kurikulum-edit-action',
                         'style' => 'margin-inline-start:auto;',
                     ]),
+                DeleteAction::make()
+                    ->authorize(fn (Kurikulum $record): bool => auth()->user()?->can('update', $record) ?? false)
+                    ->disabled(fn (Kurikulum $record): bool => ! $record->belumDigunakanDiTabelLain())
+                    ->before(function (Kurikulum $record, DeleteAction $action): void {
+                        if (! $record->belumDigunakanDiTabelLain()) {
+                            $action->cancel();
+                        }
+                    })
+                    ->tooltip(fn (Kurikulum $record): ?string => $record->belumDigunakanDiTabelLain()
+                        ? null
+                        : 'Tidak bisa dihapus: kurikulum masih berisi data (profil lulusan, CPL, BoK, atau MK). Kosongkan dulu lewat Reset di halaman Edit.'),
             ])
             ->extraAttributes([
                 'class' => 'silogy-kurikulum-cards',
