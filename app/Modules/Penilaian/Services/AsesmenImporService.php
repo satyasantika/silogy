@@ -2,6 +2,7 @@
 
 namespace App\Modules\Penilaian\Services;
 
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\Penilaian\Models\KomponenPenilaian;
 use App\Modules\Penilaian\Models\KomponenPenilaianSemester;
 use App\Modules\Penilaian\Models\SubcpmkKomponenPenilaian;
@@ -65,7 +66,7 @@ class AsesmenImporService
         $kodeAsesmen = trim($data['kode_asesmen']);
         $kodeSubcpmk = trim($data['kode_subcpmk'] ?? '');
         $dedup = $kodeSubcpmk !== ''
-            ? mb_strtolower($kodeAsesmen.'/'.$kodeSubcpmk)
+            ? mb_strtolower($kodeAsesmen.'/'.KodeSubcpmk::normalisasi($kodeSubcpmk))
             : mb_strtolower($kodeAsesmen);
 
         $komponen = KomponenPenilaian::query()

@@ -3,12 +3,14 @@
 namespace App\Modules\MK\Models;
 
 use App\Modules\Kalender\Models\Semester;
+use App\Modules\MK\Support\KodeCpmk;
 use App\Modules\Penilaian\Models\NilaiMahasiswa;
 use App\Modules\Simulasi\Models\Concerns\BerRanahSimulasi;
 use App\Support\Concerns\LogsSilogyActivity;
 use Database\Factories\CpmkFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -39,6 +41,18 @@ class Cpmk extends Model
     public $incrementing = false;
 
     protected $guarded = ['id'];
+
+    /**
+     * Kode disimpan dalam format baku CPMKNN (lihat KodeCpmk).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function kode(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $nilai): ?string => KodeCpmk::normalisasi($nilai),
+        );
+    }
 
     /**
      * @return BelongsTo<Mk, $this>

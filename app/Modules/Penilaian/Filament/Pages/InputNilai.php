@@ -39,7 +39,7 @@ class InputNilai extends Page
     public const KALIMAT_VALIDASI_ULANG = 'Kelas ini sudah divalidasi. Validasi nilai kelas ini harus dilakukan ulang.';
 
     /** Contoh judul sub-kolom bila belum ada asesmen yang dirinci untuk dijadikan contoh. */
-    protected const CONTOH_JUDUL_SUBKOLOM = 'UTS/SUB-1A';
+    protected const CONTOH_JUDUL_SUBKOLOM = 'UTS/SubCPMK01.1';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedPencilSquare;
 

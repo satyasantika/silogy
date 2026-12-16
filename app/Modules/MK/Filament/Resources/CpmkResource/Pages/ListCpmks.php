@@ -16,6 +16,7 @@ use App\Modules\MK\Services\CpmkPakaiUlangSemesterService;
 use App\Modules\MK\Services\CpmkResetService;
 use App\Modules\MK\Services\PerubahanCpmkService;
 use App\Modules\MK\Support\GerbangPerubahanCpmk;
+use App\Modules\MK\Support\KodeCpmk;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Support\Filament\Concerns\HasImporMassal;
 use App\Support\Filament\Concerns\HasResetTrigger;
@@ -281,8 +282,8 @@ class ListCpmks extends ListRecords
     protected function importExampleRows(): array
     {
         return [
-            "CPMK-01\tMahasiswa memahami konsep dasar\tCPL-01",
-            "CPMK-02\tMahasiswa mampu menganalisis masalah\t",
+            "CPMK01\tMahasiswa memahami konsep dasar\tCPL-01",
+            "CPMK02\tMahasiswa mampu menganalisis masalah\t",
         ];
     }
 
@@ -305,7 +306,7 @@ class ListCpmks extends ListRecords
 
         $existing = Cpmk::query()
             ->where('mk_id', $context['import_mk_id'])
-            ->where('kode', $data['kode'])
+            ->where('kode', KodeCpmk::normalisasi($data['kode']))
             ->when(
                 filled($this->semesterKonteks()),
                 fn ($query) => $query->untukSemester((string) $this->semesterKonteks()),
@@ -332,7 +333,7 @@ class ListCpmks extends ListRecords
         $cpmk = Cpmk::query()->firstOrCreate(
             [
                 'mk_id' => $context['import_mk_id'],
-                'kode' => $data['kode'],
+                'kode' => KodeCpmk::normalisasi($data['kode']),
             ],
             ['deskripsi' => $data['deskripsi']],
         );

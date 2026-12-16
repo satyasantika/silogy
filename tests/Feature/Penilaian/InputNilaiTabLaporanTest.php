@@ -502,7 +502,7 @@ it('menyusun rincian CPL-CPMK-SubCPMK dengan rowspan dan PK x RN yang benar', fu
     $test = Livewire::test(InputNilai::class)
         ->set('kelasMkId', $fixtures['kelas']->id)
         ->assertSee('Rekapitulasi Ketercapaian Sumbangan CPL', escape: false)
-        ->assertSee('CPMK-1', escape: false)
+        ->assertSee('CPMK01', escape: false)
         ->assertSee('SubCPMK04.1', escape: false)
         ->assertSee('Mampu menjelaskan konsep dasar', escape: false)
         ->assertSee('Asesmen01 - Pengetahuan/Kognitif', escape: false);
@@ -521,7 +521,7 @@ it('menyusun rincian CPL-CPMK-SubCPMK dengan rowspan dan PK x RN yang benar', fu
         ->and($baris['cpl_awal'])->toBeTrue()
         ->and($baris['cpl_rata_rata'])->toBe(75.0)
         ->and($baris['cpl_tercapai'])->toBeTrue()
-        ->and($baris['cpmk_kode'])->toBe('CPMK-1')
+        ->and($baris['cpmk_kode'])->toBe('CPMK01')
         ->and($baris['cpmk_rowspan'])->toBe(1)
         ->and($baris['cpmk_rata_rata'])->toBe(75.0)
         ->and($baris['subcpmk_kode'])->toBe('SubCPMK04.1')
@@ -768,7 +768,7 @@ it('radarData menyusun label dan nilai untuk keempat grafik jaring laba-laba', f
 
     expect($radar['cpl']['labels'])->toBe(['CPL-06'])
         ->and($radar['cpl']['data'])->toBe([75.0])
-        ->and($radar['cpmk']['labels'])->toBe(['CPMK-1'])
+        ->and($radar['cpmk']['labels'])->toBe(['CPMK01'])
         ->and($radar['cpmk']['data'])->toBe([75.0])
         ->and($radar['subcpmk']['labels'])->toBe(['SubCPMK04.1'])
         ->and($radar['subcpmk']['data'])->toBe([75.0])

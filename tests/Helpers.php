@@ -18,6 +18,8 @@ use App\Modules\MK\Models\MkCpmk;
 use App\Modules\MK\Models\MkUnit;
 use App\Modules\MK\Models\Subcpmk;
 use App\Modules\MK\Models\SubcpmkSemester;
+use App\Modules\MK\Support\KodeCpmk;
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\Penilaian\Models\Evaluasi;
 use App\Modules\Penilaian\Models\KomponenPenilaian;
 use App\Modules\Penilaian\Models\KomponenPenilaianSemester;
@@ -78,7 +80,7 @@ function cpmkUntukSemester(Mk|string $mk, Semester|string $semester, array $attr
     $cpmk = Cpmk::query()->firstOrCreate(
         [
             'mk_id' => $mk instanceof Mk ? $mk->id : $mk,
-            'kode' => $kode,
+            'kode' => KodeCpmk::normalisasi($kode),
         ],
         ['deskripsi' => 'Deskripsi CPMK.', ...$attributes],
     );
@@ -106,7 +108,7 @@ function subcpmkUntukSemester(MkCpmk|string $mkCpmk, Semester|string $semester, 
     $subcpmk = Subcpmk::query()->firstOrCreate(
         [
             'mk_cpmk_id' => $mkCpmk instanceof MkCpmk ? $mkCpmk->id : $mkCpmk,
-            'kode' => $kode,
+            'kode' => KodeSubcpmk::normalisasi($kode),
         ],
         ['deskripsi' => 'Deskripsi Sub-CPMK.', ...$attributes],
     );

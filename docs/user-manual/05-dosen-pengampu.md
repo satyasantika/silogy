@@ -53,7 +53,7 @@ Biasanya satu asesmen punya satu angka per mahasiswa, dan angka itu berlaku sama
 ![Asesmen yang dirinci per Sub-CPMK pada halaman input nilai](aset/dosen-input-rincian.png)
 
 - Tombol tidak bisa dipakai selama masih ada perubahan yang belum disimpan; simpan dulu.
-- Saat menempel dari Excel, pakai judul kolom seperti `UTS/SUB-1A`. Selama ada asesmen yang dirinci, baris judul kolom wajib ikut ditempel; data tanpa baris judul ditolak supaya angka tidak masuk ke kolom yang salah.
+- Saat menempel dari Excel, pakai judul kolom seperti `UTS/SubCPMK01.1`. Selama ada asesmen yang dirinci, baris judul kolom wajib ikut ditempel; data tanpa baris judul ditolak supaya angka tidak masuk ke kolom yang salah.
 - Pada **Laporan Lengkap**, bagian **C3. Ketercapaian Sub-CPMK** menandai tiap Sub-CPMK **Tercapai** atau **Lemah**. Kolom Dasar berisi **Terukur terpisah** bila angkanya diisi sendiri, atau **Tidak dapat dibedakan** bila Sub-CPMK itu hanya diukur lewat asesmen bersama yang tidak dirinci, sehingga angkanya sama dengan Sub-CPMK lain dan tidak bisa dibandingkan. **Terlemah** menandai Sub-CPMK dengan ketercapaian paling rendah, tetapi yang dibandingkan hanya Sub-CPMK bertanda **Terukur terpisah**, dan tanda ini baru muncul bila ada sedikitnya dua Sub-CPMK seperti itu.
 - Menyalakan **Rinci per Sub-CPMK** atau menekan **Gabungkan kembali** membuat kelas harus divalidasi ulang, walaupun angkanya tidak berubah. Bila kelas sudah tervalidasi, Anda diminta mengonfirmasi lebih dulu.
 - Mengubah skor per Sub-CPMK juga menggugurkan validasi, seperti perubahan nilai lainnya; kelas lalu perlu divalidasi ulang.

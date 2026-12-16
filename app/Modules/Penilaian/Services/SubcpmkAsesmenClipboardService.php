@@ -3,6 +3,7 @@
 namespace App\Modules\Penilaian\Services;
 
 use App\Modules\MK\Models\Subcpmk;
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\Penilaian\Models\KomponenPenilaian;
 use App\Modules\Penilaian\Models\SubcpmkKomponenPenilaian;
 use Illuminate\Support\Collection;
@@ -403,7 +404,7 @@ class SubcpmkAsesmenClipboardService
 
     private function normalize(string $value): string
     {
-        return mb_strtolower(trim($value));
+        return mb_strtolower((string) KodeSubcpmk::normalisasi(trim($value)));
     }
 
     private function parseNumeric(string $value): ?float

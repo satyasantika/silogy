@@ -15,6 +15,8 @@ use App\Modules\MK\Models\SubcpmkSemester;
 use App\Modules\MK\Services\SubcpmkKompetensiParser;
 use App\Modules\MK\Services\SubcpmkPakaiUlangSemesterService;
 use App\Modules\MK\Services\SubcpmkResetService;
+use App\Modules\MK\Support\KodeCpmk;
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\MK\Support\MkTerpilih;
 use App\Support\Filament\Concerns\HasImporMassal;
 use App\Support\Filament\Concerns\HasResetTrigger;
@@ -203,8 +205,8 @@ class ListSubcpmks extends ListRecords
     protected function importExampleRows(): array
     {
         return [
-            "CPMK-01\tSUB-01\tMenjelaskan definisi\tC3,A2,P2\tIndikator A\tUTS dan kuis",
-            "CPMK-01\tSUB-02\tMenerapkan rumus\tC4\t\t",
+            "CPMK01\tSubCPMK01.1\tMenjelaskan definisi\tC3,A2,P2\tIndikator A\tUTS dan kuis",
+            "CPMK01\tSubCPMK01.2\tMenerapkan rumus\tC4\t\t",
         ];
     }
 
@@ -235,10 +237,10 @@ class ListSubcpmks extends ListRecords
         $existing = Subcpmk::query()
             ->where('mk_cpmk_id', $mkCpmk->id)
             ->untukSemester((string) $context['import_semester_id'])
-            ->where('kode', $data['kode'])
+            ->where('kode', KodeSubcpmk::normalisasi($data['kode'], $data['kode_cpmk']))
             ->first();
 
-        $dedup = mb_strtolower($data['kode_cpmk'].'/'.$data['kode']);
+        $dedup = mb_strtolower(KodeCpmk::normalisasi($data['kode_cpmk']).'/'.KodeSubcpmk::normalisasi($data['kode'], $data['kode_cpmk']));
 
         if ($existing) {
             return [
@@ -266,7 +268,7 @@ class ListSubcpmks extends ListRecords
         $subcpmk = Subcpmk::query()->firstOrCreate(
             [
                 'mk_cpmk_id' => $mkCpmk?->id,
-                'kode' => $data['kode'],
+                'kode' => KodeSubcpmk::normalisasi($data['kode'], $data['kode_cpmk']),
             ],
             [
                 'deskripsi' => $data['deskripsi'],
@@ -311,7 +313,7 @@ class ListSubcpmks extends ListRecords
     {
         $cpmk = Cpmk::query()
             ->where('mk_id', $context['import_mk_id'] ?? null)
-            ->where('kode', $kodeCpmk)
+            ->where('kode', KodeCpmk::normalisasi($kodeCpmk))
             ->first();
 
         if (! $cpmk) {

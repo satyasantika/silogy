@@ -66,7 +66,7 @@ beforeEach(function () {
 it('menyusun rencana evaluasi per grup kategori evaluasi', function () {
     $evaluasiQuiz = Evaluasi::query()->where('kode', 'quiz')->firstOrFail();
     $cpmk = Cpmk::factory()->forMk($this->mk)->create([
-        'kode' => 'CPMK-1',
+        'kode' => 'CPMK01',
         'deskripsi' => 'Mampu menerapkan konsep dasar.',
     ]);
     $cpl = Cpl::factory()->forAcademicUnit($this->prodi)->create([
@@ -113,8 +113,8 @@ it('menyusun rencana evaluasi per grup kategori evaluasi', function () {
         ->and($quizRow['bobot_total'])->toBe(8.0)
         ->and(collect($quizRow['cpls'])->pluck('kode'))->toContain('CPL-06')
         ->and(collect($quizRow['cpls'])->firstWhere('kode', 'CPL-06')['deskripsi'])->toBe('Menguasai landasan keilmuan.')
-        ->and(collect($quizRow['cpmks'])->pluck('kode'))->toContain('CPMK-1')
-        ->and(collect($quizRow['cpmks'])->firstWhere('kode', 'CPMK-1')['deskripsi'])->toBe('Mampu menerapkan konsep dasar.')
+        ->and(collect($quizRow['cpmks'])->pluck('kode'))->toContain('CPMK01')
+        ->and(collect($quizRow['cpmks'])->firstWhere('kode', 'CPMK01')['deskripsi'])->toBe('Mampu menerapkan konsep dasar.')
         ->and($rencana['total_bobot'])->toBe(8.0);
 });
 

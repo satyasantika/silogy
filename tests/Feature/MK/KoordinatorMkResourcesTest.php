@@ -173,7 +173,7 @@ it('korma dapat membuat cpmk subcpmk dan komponen penilaian', function () {
         ->call('create')
         ->assertHasNoFormErrors();
 
-    $cpmk = Cpmk::query()->where('kode', 'CPMK-01')->firstOrFail();
+    $cpmk = Cpmk::query()->where('kode', 'CPMK01')->firstOrFail();
 
     $mkCpmk = MkCpmk::query()->create([
         'cpl_mk_id' => $this->cplMk->id,

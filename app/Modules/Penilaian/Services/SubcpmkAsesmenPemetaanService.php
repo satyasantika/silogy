@@ -4,6 +4,7 @@ namespace App\Modules\Penilaian\Services;
 
 use App\Modules\MK\Models\Subcpmk;
 use App\Modules\MK\Models\SubcpmkSemester;
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\Penilaian\Models\KomponenPenilaian;
 use App\Modules\Penilaian\Models\SubcpmkKomponenPenilaian;
 use Illuminate\Support\Collection;
@@ -147,7 +148,7 @@ class SubcpmkAsesmenPemetaanService
         }
 
         return Subcpmk::query()
-            ->where('kode', $kodeSubcpmk)
+            ->where('kode', KodeSubcpmk::normalisasi($kodeSubcpmk))
             ->untukSemester($semesterId)
             ->whereHas(
                 'mkCpmk.cpmk',

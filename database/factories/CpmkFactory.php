@@ -18,7 +18,7 @@ class CpmkFactory extends Factory
     public function definition(): array
     {
         return [
-            'kode' => 'CPMK-'.fake()->unique()->numerify('##'),
+            'kode' => 'CPMK'.fake()->unique()->numerify('##'),
             'deskripsi' => fake()->sentence(),
             'mk_id' => Mk::factory(),
         ];

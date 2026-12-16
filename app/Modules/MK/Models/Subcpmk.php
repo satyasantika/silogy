@@ -3,6 +3,7 @@
 namespace App\Modules\MK\Models;
 
 use App\Modules\Kalender\Models\Semester;
+use App\Modules\MK\Support\KodeSubcpmk;
 use App\Modules\Penilaian\Models\NilaiMahasiswa;
 use App\Modules\Penilaian\Models\SubcpmkKomponenPenilaian;
 use App\Modules\Simulasi\Models\Concerns\BerRanahSimulasi;
@@ -43,6 +44,20 @@ class Subcpmk extends Model
     public $incrementing = false;
 
     protected $guarded = ['id'];
+
+    /**
+     * Kode bentuk bertitik disimpan dalam format baku SubCPMKNN.N (lihat
+     * KodeSubcpmk). Bentuk tanpa titik butuh kode CPMK induk, jadi
+     * dinormalkan di jalur impor/migrasi yang mengetahuinya.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function kode(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $nilai): ?string => KodeSubcpmk::normalisasi($nilai),
+        );
+    }
 
     /**
      * CPMK diakses lewat pivot mk_cpmk (bukan kolom cpmk_id).
