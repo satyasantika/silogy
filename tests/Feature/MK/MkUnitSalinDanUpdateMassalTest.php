@@ -4,6 +4,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Modules\Institusi\Models\AcademicUnit;
 use App\Modules\Institusi\Models\AcademicUnitUser;
+use App\Modules\Kalender\Models\Semester;
+use App\Modules\Kelas\Models\KelasMk;
 use App\Modules\Kurikulum\Models\Kurikulum;
 use App\Modules\Kurikulum\Support\KurikulumTerpilih;
 use App\Modules\MK\Filament\Resources\MkUnitResource\Pages\ListMkUnits;
@@ -204,7 +206,7 @@ it('salin mata kuliah dan update massal berada pada trigger grup di samping adap
     expect($aksi[0]->getName())->toBe('adaptasiMkMassal')
         ->and($aksi[1])->toBeInstanceOf(ActionGroup::class)
         ->and(collect($aksi[1]->getActions())->map(fn ($item): string => $item->getName())->values()->all())
-        ->toBe(['salinMkUnit', 'bulkImport']);
+        ->toBe(['salinMkUnit', 'bulkImport', 'hapusSemuaPenawaran']);
 });
 
 function buatTimkurProdiSalin(AcademicUnit $prodi): User
@@ -274,4 +276,37 @@ it('update massal mengizinkan kode digeser antarpenawaran dalam satu tempelan', 
 
     expect($a->refresh()->kode)->toBe('MTK2')
         ->and($b->refresh()->kode)->toBe('MTK1');
+});
+
+it('hapus semua penawaran membersihkan kurikulum yang dikerjakan dan melewati yang sudah berkelas', function () {
+    $a = penawaranUjiUpdate($this, 'Kalkulus', 'K1', 1);
+    $b = penawaranUjiUpdate($this, 'Aljabar', 'K2', 1);
+    $berkelas = penawaranUjiUpdate($this, 'Statistika', 'K3', 1);
+    $semester = Semester::query()->create([
+        'nama' => 'Ganjil Uji', 'kode' => 'GUJI', 'tahun_akademik' => '2026/2027', 'tahun_mulai' => 2026, 'tahun_selesai' => 2027, 'jenis' => 'ganjil',
+        'tanggal_mulai' => '2026-09-01', 'tanggal_selesai' => '2027-01-31', 'status_aktif' => false,
+    ]);
+    KelasMk::query()->create(['mk_unit_id' => $berkelas->id, 'semester_id' => $semester->id, 'kode_kelas' => 'A']);
+
+    $this->actingAs(buatTimkurProdiSalin($this->prodi));
+
+    Livewire::test(ListMkUnits::class)->callAction('hapusSemuaPenawaran');
+
+    expect(MkUnit::query()->whereKey($a->id)->exists())->toBeFalse()
+        ->and(MkUnit::query()->whereKey($b->id)->exists())->toBeFalse()
+        ->and(MkUnit::query()->whereKey($berkelas->id)->exists())->toBeTrue();
+});
+
+it('daftar penawaran menghapus satu penawaran lewat tombol hapus di baris', function () {
+    $a = penawaranUjiUpdate($this, 'Kalkulus', 'K1', 1);
+    $b = penawaranUjiUpdate($this, 'Aljabar', 'K2', 1);
+
+    $this->actingAs(buatTimkurProdiSalin($this->prodi));
+
+    Livewire::test(ListMkUnits::class)
+        ->assertTableActionEnabled('delete', $a)
+        ->callTableAction('delete', $a);
+
+    expect(MkUnit::query()->whereKey($a->id)->exists())->toBeFalse()
+        ->and(MkUnit::query()->whereKey($b->id)->exists())->toBeTrue();
 });

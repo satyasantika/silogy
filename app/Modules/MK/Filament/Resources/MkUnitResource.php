@@ -26,6 +26,7 @@ use App\Support\Filament\DelegasiMenu;
 use App\Support\Filament\NavigationGroupPeran;
 use App\Support\Filament\NavigationSortPeran;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -298,6 +299,18 @@ class MkUnitResource extends Resource
                 ->recordActions([
                     static::makeAturKoordinatorAction(),
                     static::makeTarikKontrakAction(),
+                    DeleteAction::make()
+                        ->authorize(fn (MkUnit $record): bool => auth()->user()?->can('update', $record) ?? false)
+                        ->disabled(fn (MkUnit $record): bool => ! (auth()->user()?->can('delete', $record) ?? false))
+                        ->tooltip(fn (MkUnit $record): ?string => (auth()->user()?->can('delete', $record) ?? false)
+                            ? null
+                            : 'Tidak bisa dihapus: penawaran ini sudah punya kelas/nilai. Reset data penawaran dulu.')
+                        ->modalDescription('Hanya penawaran MK pada kurikulum ini yang dihapus; data MK-nya tidak ikut terhapus.')
+                        ->before(function (MkUnit $record, DeleteAction $action): void {
+                            if (! (auth()->user()?->can('delete', $record) ?? false)) {
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             fn (Builder $query, Kurikulum $kurikulum): Builder => static::withJumlahMahasiswaKontrak(
                 $query->where('kurikulum_id', $kurikulum->id),

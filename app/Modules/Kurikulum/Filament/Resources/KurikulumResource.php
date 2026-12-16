@@ -406,7 +406,7 @@ class KurikulumResource extends Resource
                     })
                     ->tooltip(fn (Kurikulum $record): ?string => $record->belumDigunakanDiTabelLain()
                         ? null
-                        : 'Tidak bisa dihapus: kurikulum masih berisi data (profil lulusan, CPL, BoK, atau MK). Kosongkan dulu lewat Reset di halaman Edit.'),
+                        : 'Tidak bisa dihapus: kurikulum masih berisi data (profil lulusan, CPL, BoK, MK, atau penawaran MK). Kosongkan dulu lewat Reset di halaman Edit; penawaran hasil adaptasi dihapus lewat menu Penawaran MK > Alat penawaran MK > Hapus semua penawaran.'),
             ])
             ->extraAttributes([
                 'class' => 'silogy-kurikulum-cards',
