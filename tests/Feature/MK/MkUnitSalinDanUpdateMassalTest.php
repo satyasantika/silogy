@@ -229,3 +229,49 @@ function buatTimkurProdiSalin(AcademicUnit $prodi): User
 
     return $user;
 }
+
+function penawaranUjiUpdate(object $test, string $nama, string $kode, int $semester): MkUnit
+{
+    $mk = Mk::factory()->create(['academic_unit_id' => $test->prodi->id, 'nama' => $nama]);
+
+    return MkUnit::factory()->forMk($mk)->forAcademicUnit($test->prodi)->create([
+        'kode' => $kode,
+        'semester_ke' => $semester,
+    ]);
+}
+
+it('update massal menolak kode kembar antarbaris tempelan tanpa galat server', function () {
+    $a = penawaranUjiUpdate($this, 'Kalkulus', 'LAMA1', 1);
+    $b = penawaranUjiUpdate($this, 'Aljabar', 'LAMA2', 1);
+
+    $this->actingAs(buatTimkurProdiSalin($this->prodi));
+
+    Livewire::test(ListMkUnits::class)
+        ->callAction('bulkImport', [
+            'rows' => "Kalkulus|SAMA|2\nAljabar|SAMA|3",
+            'mode_duplikat' => 'lewati',
+            'import_kurikulum_id' => $this->kurikulumProdi->id,
+        ])
+        ->assertHasNoErrors();
+
+    expect($a->refresh()->kode)->toBe('LAMA1')
+        ->and($b->refresh()->kode)->toBe('LAMA2');
+});
+
+it('update massal mengizinkan kode digeser antarpenawaran dalam satu tempelan', function () {
+    $a = penawaranUjiUpdate($this, 'Kalkulus', 'MTK1', 1);
+    $b = penawaranUjiUpdate($this, 'Aljabar', 'MTK2', 1);
+
+    $this->actingAs(buatTimkurProdiSalin($this->prodi));
+
+    Livewire::test(ListMkUnits::class)
+        ->callAction('bulkImport', [
+            'rows' => "Kalkulus|MTK2|2\nAljabar|MTK1|2",
+            'mode_duplikat' => 'lewati',
+            'import_kurikulum_id' => $this->kurikulumProdi->id,
+        ])
+        ->assertHasNoErrors();
+
+    expect($a->refresh()->kode)->toBe('MTK2')
+        ->and($b->refresh()->kode)->toBe('MTK1');
+});

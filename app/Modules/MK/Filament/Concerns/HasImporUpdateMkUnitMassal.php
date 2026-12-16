@@ -13,7 +13,9 @@ use Filament\Support\Icons\Heroicon;
 
 trait HasImporUpdateMkUnitMassal
 {
-    use HasImporMassal;
+    use HasImporMassal {
+        parseImportRaw as protected parseImportRawDasar;
+    }
 
     protected function makeUpdateMkUnitMassalAction(): Action
     {
@@ -59,6 +61,20 @@ trait HasImporUpdateMkUnitMassal
         $context['import_kurikulum_id'] = BannerKurikulumDikerjakan::kurikulumProdi()?->id;
 
         return $context;
+    }
+
+    /**
+     * Isi tempelan disertakan pada konteks agar kode kembar antarbaris dan
+     * kode yang digeser antarpenawaran dikenali saat pratinjau dan impor.
+     *
+     * @param  array<string, mixed>  $context
+     * @return array<int, array<string, mixed>>
+     */
+    public function parseImportRaw(string $raw, array $context = []): array
+    {
+        $context['kode_batch'] = app(MkUnitUpdateMassalService::class)->petaKodeBatch($raw);
+
+        return $this->parseImportRawDasar($raw, $context);
     }
 
     protected function importColumns(): array

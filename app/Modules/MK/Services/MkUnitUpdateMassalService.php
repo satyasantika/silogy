@@ -74,12 +74,28 @@ class MkUnitUpdateMassalService
             ];
         }
 
-        $kodeBentrok = MkUnit::query()
+        $kodeBatch = $context['kode_batch'] ?? null;
+
+        if (is_array($kodeBatch) && ($kodeBatch['kembar'][mb_strtolower($kode)] ?? 0) > 1) {
+            return [
+                'status' => 'invalid',
+                'keterangan' => 'Kode dipakai lebih dari satu baris pada data yang ditempel.',
+                'dedup' => $namaNormal,
+            ];
+        }
+
+        $pemegangKode = MkUnit::query()
+            ->with('mk:id,nama')
             ->where('academic_unit_id', $unitId)
             ->where('kurikulum_id', $kurikulumId)
             ->where('kode', $kode)
             ->whereKeyNot($mkUnit->id)
-            ->exists();
+            ->first();
+
+        // Kode yang masih dipegang penawaran lain boleh dipakai bila penawaran
+        // itu sendiri pindah ke kode lain pada tempelan yang sama (geser/tukar).
+        $kodeBentrok = $pemegangKode !== null
+            && ! $this->pemegangPindah($pemegangKode, $kode, $kodeBatch);
 
         if ($kodeBentrok) {
             return [
@@ -115,10 +131,71 @@ class MkUnitUpdateMassalService
      */
     public function perbaruiPenawaran(MkUnit $mkUnit, array $data): void
     {
+        $kode = trim($data['kode']);
+
+        // Pemegang kode lama (lolos pratinjau karena akan pindah pada baris
+        // lain) diparkir dulu agar indeks unik tidak bentrok di tengah impor.
+        MkUnit::query()
+            ->where('academic_unit_id', $mkUnit->academic_unit_id)
+            ->where('kurikulum_id', $mkUnit->getAttribute('kurikulum_id'))
+            ->where('kode', $kode)
+            ->whereKeyNot($mkUnit->id)
+            ->get()
+            ->each(fn (MkUnit $pemegang) => $pemegang->update([
+                'kode' => '~'.substr(str_replace('-', '', (string) $pemegang->id), 0, 18),
+            ]));
+
         $mkUnit->update([
-            'kode' => trim($data['kode']),
+            'kode' => $kode,
             'semester_ke' => (int) $data['semester_ke'],
         ]);
+    }
+
+    /**
+     * Peta isi tempelan: nama MK (huruf kecil) → kode tujuan, plus hitungan
+     * pemakaian tiap kode untuk mendeteksi kode kembar antarbaris.
+     *
+     * @return array{tujuan: array<string, string>, kembar: array<string, int>}
+     */
+    public function petaKodeBatch(string $raw): array
+    {
+        $tujuan = [];
+        $kembar = [];
+
+        foreach (preg_split('/\r\n|\r|\n/', trim($raw)) ?: [] as $baris) {
+            $baris = trim($baris);
+
+            if ($baris === '') {
+                continue;
+            }
+
+            $bagian = array_map('trim', explode(str_contains($baris, "\t") ? "\t" : '|', $baris));
+            $nama = mb_strtolower($bagian[0] ?? '');
+            $kode = $bagian[1] ?? '';
+
+            if ($nama === '' || $kode === '') {
+                continue;
+            }
+
+            $tujuan[$nama] ??= $kode;
+            $kembar[mb_strtolower($kode)] = ($kembar[mb_strtolower($kode)] ?? 0) + 1;
+        }
+
+        return ['tujuan' => $tujuan, 'kembar' => $kembar];
+    }
+
+    /**
+     * @param  array{tujuan: array<string, string>, kembar: array<string, int>}|mixed  $kodeBatch
+     */
+    private function pemegangPindah(MkUnit $pemegang, string $kode, mixed $kodeBatch): bool
+    {
+        if (! is_array($kodeBatch)) {
+            return false;
+        }
+
+        $tujuan = $kodeBatch['tujuan'][mb_strtolower(trim((string) $pemegang->mk?->nama))] ?? null;
+
+        return $tujuan !== null && mb_strtolower($tujuan) !== mb_strtolower($kode);
     }
 
     public function cariPenawaran(string $unitId, string $kurikulumId, string $nama): ?MkUnit
