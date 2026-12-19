@@ -1,10 +1,13 @@
 <?php
 
 use App\Modules\Simulasi\Http\Middleware\SesiSandboxTab;
+use App\Support\AlihkanAksesDitolak;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -34,5 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Menu di luar hak peran aktif (mis. tab lama sebagai Dosen Pengampu
+        // dibuka saat berperan Tim Kurikulum): alihkan ke dasbor dengan notifikasi,
+        // bukan halaman 403.
+        $exceptions->render(fn (AuthorizationException $e, Request $request) => AlihkanAksesDitolak::tanggapi($request));
+        $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => $e->getStatusCode() === 403 ? AlihkanAksesDitolak::tanggapi($request) : null);
     })->create();

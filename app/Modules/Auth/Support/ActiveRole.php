@@ -35,6 +35,26 @@ class ActiveRole
         return self::userOwnsRole($user, $role) ? $role : null;
     }
 
+    /**
+     * Role yang benar-benar berlaku: pilihan switcher, atau — untuk user
+     * multi-role yang belum memilih — role pertama (urutan sama dengan
+     * label bawaan di switcher/PeranUnitFormFields::defaultRole()). Tanpa
+     * ini menu dan izin berupa gabungan semua role, sementara label
+     * menampilkan satu role saja. User satu role tidak difilter (null).
+     */
+    public static function effectiveFor(User $user): ?string
+    {
+        $dipilih = self::currentFor($user);
+
+        if ($dipilih !== null) {
+            return $dipilih;
+        }
+
+        $roles = self::ownedRoleNames($user);
+
+        return count($roles) > 1 ? $roles[0] : null;
+    }
+
     public static function set(?string $role): void
     {
         if (blank($role)) {

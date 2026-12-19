@@ -327,8 +327,8 @@ it('menu pipeline korma disembunyikan dan 403 saat peran aktif dosen', function 
         ->and(PesertaKelasResource::shouldRegisterNavigation())->toBeFalse()
         ->and(PesertaKelasResource::canAccess())->toBeFalse();
 
-    $this->get(MataKuliahKoordinatorResource::getUrl('index'))->assertForbidden();
-    $this->get(CpmkResource::getUrl('index'))->assertForbidden();
+    $this->get(MataKuliahKoordinatorResource::getUrl('index'))->assertRedirect('/dashboard');
+    $this->get(CpmkResource::getUrl('index'))->assertRedirect('/dashboard');
 
     ActiveRole::set('Koordinator Mata Kuliah');
     MkTerpilih::set($mk->id);

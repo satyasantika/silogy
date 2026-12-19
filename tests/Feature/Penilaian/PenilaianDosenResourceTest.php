@@ -242,7 +242,7 @@ it('menu Input Nilai tersembunyi dan tidak bisa diakses langsung bila dosen belu
 
     expect(InputNilai::canAccess())->toBeFalse();
 
-    $this->get(InputNilai::getUrl())->assertForbidden();
+    $this->get(InputNilai::getUrl())->assertRedirect('/dashboard');
 });
 
 it('menu Input Nilai muncul dan bisa diakses begitu dosen punya minimal satu kelas siap', function () {

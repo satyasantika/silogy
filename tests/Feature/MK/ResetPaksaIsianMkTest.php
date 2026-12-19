@@ -120,5 +120,5 @@ it('dosen pengampu tidak bisa memakai reset paksa', function () {
     $this->actingAs($this->dosen);
     MkTerpilih::set($this->mk->id);
 
-    Livewire::test(ListCpmks::class)->assertForbidden();
+    Livewire::test(ListCpmks::class)->assertStatus(302);
 });

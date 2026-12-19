@@ -400,7 +400,7 @@ it('dosen pengampu tidak dapat mengakses daftar pengguna', function () {
     $this->actingAs(User::where('username', 'dosen')->first());
 
     Livewire::test(ListUsers::class)
-        ->assertForbidden();
+        ->assertRedirect('/dashboard');
 });
 
 it('tidak mengizinkan hapus user yang datanya dipakai tabel lain', function () {

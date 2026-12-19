@@ -82,7 +82,7 @@ it('memuat halaman untuk Super Admin, kosong maupun berisi sandbox', function ()
 it('menolak permintaan HTTP dari peran lain', function () {
     masukSebagai('timkur');
 
-    $this->get('/simulasi')->assertForbidden();
+    $this->get('/simulasi')->assertRedirect('/dashboard');
 });
 
 it('Super Admin inti tidak melihat akun sandbox di daftar pengguna', function () {
@@ -204,7 +204,7 @@ it('Pengaturan hanya bisa diubah Super Admin', function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     masukSebagai('timkur');
 
-    Livewire::test(PusatSimulasi::class)->assertForbidden();
+    Livewire::test(PusatSimulasi::class)->assertStatus(302);
 
     expect(PengaturanSimulasi::ambil('kapasitas'))->toBe(200);
 });

@@ -60,6 +60,7 @@ it('default kurikulum terpilih adalah kurikulum aktif pada unit terendah', funct
     // dosentimkur adalah tim kurikulum di prodi, fakultas, dan universitas.
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     expect(KurikulumTerpilih::current()?->id)->toBe($this->kurikulumProdi->id);
 });
@@ -142,6 +143,7 @@ it('card kurikulum terpilih menampilkan Sedang dikerjakan dan aksi kerjakan meng
 
 it('scope kurikulum terpilih diterapkan otomatis pada daftar cpl', function () {
     $this->actingAs(User::query()->where('username', 'dosentimkur')->firstOrFail());
+    ActiveRole::set('Tim Kurikulum');
 
     $cplProdi = Cpl::factory()->forKurikulum($this->kurikulumProdi)->create(['kode' => 'CPL-AUTO-PRODI']);
     $cplFak = Cpl::factory()->forKurikulum($this->kurikulumFak)->create(['kode' => 'CPL-AUTO-FAK']);
@@ -187,6 +189,7 @@ it('kurikulum baru di prodi yang sama tidak menampilkan cpl kurikulum lama', fun
 it('membuat kurikulum baru langsung menjadikannya kurikulum yang dikerjakan, tanpa perlu klik kerjakan manual', function () {
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     // User sedang mengerjakan kurikulum prodi (lama) sebelum membuat kurikulum baru.
     KurikulumTerpilih::set($this->kurikulumProdi->id);
@@ -217,6 +220,7 @@ it('membuat kurikulum baru langsung menjadikannya kurikulum yang dikerjakan, tan
 it('default() memilih kurikulum is_active terbaru bila lebih dari satu aktif pada unit yang sama', function () {
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     // Paksa unit terpilih ke Universitas supaya default() menempuh cabang
     // where('academic_unit_id', $unitId) yang baru saja diberi orderBy —
@@ -414,6 +418,7 @@ it('matriks tidak dapat diakses tanpa scope tim kurikulum', function () {
 it('matriks interaksi mengikuti role aktif pada dosentimkur', function () {
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     // Pastikan ada kurikulum terpilih di unit tempat ia berstatus tim kurikulum.
     KurikulumTerpilih::set(

@@ -35,7 +35,7 @@ beforeEach(function () {
 it('bukan validator ditolak', function () {
     $this->actingAs(User::where('username', 'dosen')->firstOrFail());
 
-    $this->get(ValidasiNilai::getUrl())->assertForbidden();
+    $this->get(ValidasiNilai::getUrl())->assertRedirect('/dashboard');
 });
 
 it('validator dengan peran aktif dosen ditolak', function () {
@@ -45,9 +45,8 @@ it('validator dengan peran aktif dosen ditolak', function () {
     $this->actingAs($this->dosen);
 
     // Tanpa pilihan di switcher, peran aktif bawaan = peran pertama (Dosen
-    // Pengampu) sementara relasi roles() belum disaring: hanya pemeriksaan
-    // DelegasiMenu yang menolak di sini.
-    expect($this->dosen->hasRole('Validator Nilai'))->toBeTrue()
+    // Pengampu): peran Validator Nilai belum berlaku.
+    expect($this->dosen->hasRole('Validator Nilai'))->toBeFalse()
         ->and(ValidasiNilai::canAccess())->toBeFalse();
 
     ActiveRole::set('Validator Nilai');

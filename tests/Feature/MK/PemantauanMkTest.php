@@ -100,5 +100,5 @@ it('koordinator mengingatkan dosen lewat notifikasi database, sekali per 24 jam'
 });
 
 it('dosen biasa tidak bisa membuka halaman pemantauan', function () {
-    Livewire::actingAs($this->dosen)->test(PemantauanMk::class)->assertForbidden();
+    Livewire::actingAs($this->dosen)->test(PemantauanMk::class)->assertStatus(302);
 });

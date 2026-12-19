@@ -32,14 +32,14 @@ it('dosen pengampu tidak dapat mengakses halaman role shield', function () {
     $this->actingAs(User::where('username', 'dosen')->first());
 
     Livewire::test(ListRoles::class)
-        ->assertForbidden();
+        ->assertRedirect('/dashboard');
 });
 
 it('superadmin tidak lagi mengakses halaman permission — menu autentikasi dibatasi ke peran & pengguna', function () {
     $this->actingAs(User::where('username', 'superadmin')->first());
 
     Livewire::test(ListPermissions::class)
-        ->assertForbidden();
+        ->assertRedirect('/dashboard');
 });
 
 it('superadmin dapat menetapkan permission langsung ke pengguna', function () {
@@ -70,7 +70,7 @@ it('admin prodi tidak dapat mengakses pengaturan pengguna', function () {
     $this->actingAs($adminProdi);
 
     Livewire::test(EditUser::class, ['record' => $dosen->getRouteKey()])
-        ->assertForbidden();
+        ->assertRedirect('/dashboard');
 });
 
 it('hanya superadmin yang boleh impersonate pengguna lain', function () {

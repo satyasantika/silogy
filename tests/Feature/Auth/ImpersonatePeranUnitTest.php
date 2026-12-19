@@ -177,17 +177,17 @@ it('halaman error menampilkan tombol leave-impersonate hanya saat impersonate ak
     $superAdmin = User::query()->where('username', 'superadmin')->firstOrFail();
     $timkur = User::query()->where('username', 'timkur')->firstOrFail();
 
-    Route::get('/uji-forbidden-impersonate', fn () => abort(403));
+    Route::get('/dashboard/uji-forbidden-impersonate', fn () => abort(403));
 
     $this->actingAs($timkur)
-        ->get('/uji-forbidden-impersonate')
+        ->get('/dashboard/uji-forbidden-impersonate')
         ->assertForbidden()
         ->assertDontSee('Tinggalkan impersonate');
 
     $this->actingAs($superAdmin);
     app(ImpersonateManager::class)->take($superAdmin, $timkur);
 
-    $this->get('/uji-forbidden-impersonate')
+    $this->get('/dashboard/uji-forbidden-impersonate')
         ->assertForbidden()
         ->assertSee('Tinggalkan impersonate');
 });

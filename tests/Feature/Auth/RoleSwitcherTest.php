@@ -27,13 +27,14 @@ function timkurSegar(): User
     return User::query()->where('username', 'dosentimkur')->firstOrFail();
 }
 
-it('dosentimkur dual role: tanpa role aktif semua kemampuan berlaku', function () {
+it('dosentimkur multi role: tanpa pilihan, hanya peran pertama (Dosen Pengampu) yang berlaku', function () {
     $timkur = timkurSegar();
     $this->actingAs($timkur);
 
-    expect($timkur->hasRole('Tim Kurikulum'))->toBeTrue()
+    expect(ActiveRole::effectiveFor($timkur))->toBe('Dosen Pengampu')
         ->and($timkur->hasRole('Dosen Pengampu'))->toBeTrue()
-        ->and(app(KurikulumPolicy::class)->viewAny($timkur))->toBeTrue()
+        ->and($timkur->hasRole('Tim Kurikulum'))->toBeFalse()
+        ->and(app(KurikulumPolicy::class)->viewAny($timkur))->toBeFalse()
         ->and(app(InputNilaiPolicy::class)->access($timkur))->toBeTrue();
 });
 
@@ -67,7 +68,7 @@ it('memilih role tim kurikulum menyembunyikan kemampuan dosen', function () {
         ->and(app(InputNilaiPolicy::class)->access($timkur))->toBeFalse();
 });
 
-it('kembali ke semua peran memulihkan seluruh kemampuan', function () {
+it('mengosongkan pilihan kembali ke peran bawaan (peran pertama)', function () {
     $this->actingAs(timkurSegar());
 
     session()->put(ActiveRole::SESSION_KEY, 'Dosen Pengampu');
@@ -78,8 +79,8 @@ it('kembali ke semua peran memulihkan seluruh kemampuan', function () {
     $timkur = timkurSegar();
 
     expect(session()->has(ActiveRole::SESSION_KEY))->toBeFalse()
-        ->and($timkur->hasRole('Tim Kurikulum'))->toBeTrue()
-        ->and($timkur->hasRole('Dosen Pengampu'))->toBeTrue();
+        ->and($timkur->hasRole('Dosen Pengampu'))->toBeTrue()
+        ->and($timkur->hasRole('Tim Kurikulum'))->toBeFalse();
 });
 
 it('role yang tidak dimiliki diabaikan', function () {
@@ -89,7 +90,8 @@ it('role yang tidak dimiliki diabaikan', function () {
     session()->put(ActiveRole::SESSION_KEY, 'Super Admin');
 
     expect(ActiveRole::currentFor($timkur))->toBeNull()
-        ->and(timkurSegar()->hasRole('Tim Kurikulum'))->toBeTrue()
+        ->and(ActiveRole::effectiveFor($timkur))->toBe('Dosen Pengampu')
+        ->and(timkurSegar()->hasRole('Dosen Pengampu'))->toBeTrue()
         ->and(timkurSegar()->hasRole('Super Admin'))->toBeFalse();
 });
 

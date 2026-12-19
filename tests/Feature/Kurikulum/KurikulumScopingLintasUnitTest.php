@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Auth\Support\ActiveRole;
 use App\Modules\BoK\Filament\Resources\BokResource\Pages\ListBoks;
 use App\Modules\BoK\Models\Bok;
 use App\Modules\CPL\Filament\Resources\CplResource\Pages\EditCpl;
@@ -78,6 +79,7 @@ it('listcpls/listboks tidak bocor ke kurikulum lain meski unit punya adaptasi ak
     // Klausa academic_unit_id IN (...) lalu menjadi OR independen yang diloloskan
     // meskipun kurikulum_id tidak cocok — lihat perbaikan CplResource/BokResource.
     $this->actingAs($this->dosentimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     $kurikulumFak = Kurikulum::query()->create([
         'academic_unit_id' => $this->fakultas->id,
@@ -128,6 +130,7 @@ it('listcpls/listboks tidak bocor ke kurikulum lain meski unit punya adaptasi ak
 
 it('listcpls/listboks/listmks di level fakultas hanya menampilkan baris kurikulum yang dikerjakan, bukan kurikulum lain unit yang sama', function () {
     $this->actingAs($this->dosentimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     $kurikulumAktif = Kurikulum::query()->create(['academic_unit_id' => $this->fakultas->id, 'nama' => 'Fak Aktif', 'tahun' => 2026, 'is_active' => true]);
     $kurikulumLama = Kurikulum::query()->create(['academic_unit_id' => $this->fakultas->id, 'nama' => 'Fak Lama', 'tahun' => 2020, 'is_active' => false]);
@@ -156,6 +159,7 @@ it('listcpls/listboks/listmks di level fakultas hanya menampilkan baris kurikulu
 
 it('listcpls/listboks di level universitas hanya menampilkan baris kurikulum yang dikerjakan', function () {
     $this->actingAs($this->dosentimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     $kurikulumAktif = Kurikulum::query()->create(['academic_unit_id' => $this->univ->id, 'nama' => 'Univ Aktif', 'tahun' => 2026, 'is_active' => true]);
     $kurikulumLama = Kurikulum::query()->create(['academic_unit_id' => $this->univ->id, 'nama' => 'Univ Lama', 'tahun' => 2020, 'is_active' => false]);
@@ -172,6 +176,7 @@ it('listcpls/listboks di level universitas hanya menampilkan baris kurikulum yan
 
 it('cplbokmatrix dan cplmkmatrix di level fakultas tidak menampilkan cpl/bok/mk dari kurikulum lain pada unit yang sama', function () {
     $this->actingAs($this->dosentimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     $kurikulumAktif = Kurikulum::query()->create(['academic_unit_id' => $this->fakultas->id, 'nama' => 'Fak Matrix Aktif', 'tahun' => 2026, 'is_active' => true]);
     $kurikulumLama = Kurikulum::query()->create(['academic_unit_id' => $this->fakultas->id, 'nama' => 'Fak Matrix Lama', 'tahun' => 2020, 'is_active' => false]);

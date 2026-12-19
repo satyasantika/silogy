@@ -102,5 +102,5 @@ it('layar progres tidak dapat dibuka oleh non Super Admin', function () {
     expect(PusatSimulasi::canAccess())->toBeFalse()
         ->and(fn () => (new PusatSimulasi)->mount())->toThrow(HttpException::class);
 
-    Livewire::test(PusatSimulasi::class)->assertForbidden();
+    Livewire::test(PusatSimulasi::class)->assertStatus(302);
 });

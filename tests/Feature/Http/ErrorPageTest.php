@@ -28,12 +28,12 @@ it('menampilkan halaman 404 kustom dengan tombol navigasi', function () {
 });
 
 it('menampilkan halaman 403 kustom dengan tombol logout bila sudah login', function () {
-    Route::get('/uji-forbidden-silogy', fn () => abort(403));
+    Route::get('/dashboard/uji-forbidden-silogy', fn () => abort(403));
 
     $dosen = User::query()->where('username', 'dosen')->firstOrFail();
 
     $this->actingAs($dosen)
-        ->get('/uji-forbidden-silogy')
+        ->get('/dashboard/uji-forbidden-silogy')
         ->assertForbidden()
         ->assertSee('403')
         ->assertSee('Forbidden')

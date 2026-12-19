@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Auth\Support\ActiveRole;
 use App\Modules\BoK\Models\Bok;
 use App\Modules\CPL\Models\Cpl;
 use App\Modules\CPL\Models\CplBok;
@@ -247,6 +248,7 @@ it('rollup mengagregasi ketercapaian cpl lintas prodi turunan tanpa bocor ke kur
 it('analisis mk universitas menggabungkan roster prodi yang mengadaptasi MK level universitas', function () {
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     $kurikulumUniv = Kurikulum::query()->create([
         'academic_unit_id' => $this->univ->id,
@@ -396,6 +398,7 @@ it('tab hasil analisis dan grafik CPL tetap menampilkan struktur CPL/MK fakultas
 it('menu analisis mk cuma tampil untuk halaman yang levelnya cocok dengan kurikulum yang dikerjakan', function () {
     $dosenTimkur = User::query()->where('username', 'dosentimkur')->firstOrFail();
     $this->actingAs($dosenTimkur);
+    ActiveRole::set('Tim Kurikulum');
 
     KurikulumTerpilih::set($this->kurikulumA->id);
     expect(AnalisisMkProdi::shouldRegisterNavigation())->toBeTrue()

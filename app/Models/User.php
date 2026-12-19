@@ -62,7 +62,7 @@ class User extends Authenticatable implements CanResetPasswordContract, Filament
             return $relation;
         }
 
-        $activeRole = ActiveRole::currentFor($authUser);
+        $activeRole = ActiveRole::effectiveFor($authUser);
 
         if ($activeRole === null) {
             return $relation;
