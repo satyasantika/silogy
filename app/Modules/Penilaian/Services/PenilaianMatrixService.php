@@ -60,10 +60,19 @@ class PenilaianMatrixService
      */
     public function barisUntukKelas(KelasMk $kelasMk, string $urutkanKolom = 'mahasiswas.nama'): array
     {
-        return KelasMkMahasiswa::query()
+        $query = KelasMkMahasiswa::query()
             ->where('kelas_mk_id', $kelasMk->id)
             ->with('mahasiswa')
-            ->join('mahasiswas', 'mahasiswas.id', '=', 'kelas_mk_mahasiswa.mahasiswa_id')
+            ->join('mahasiswas', 'mahasiswas.id', '=', 'kelas_mk_mahasiswa.mahasiswa_id');
+
+        // Urutan bawaan mengikuti daftar Sintesys; yang tanpa urutan
+        // (ditambah manual) menyusul, diurutkan menurut nama.
+        if ($urutkanKolom === 'mahasiswas.nama') {
+            $query->orderByRaw('kelas_mk_mahasiswa.urutan IS NULL')
+                ->orderBy('kelas_mk_mahasiswa.urutan');
+        }
+
+        return $query
             ->orderBy($urutkanKolom)
             ->select('kelas_mk_mahasiswa.*')
             ->get()

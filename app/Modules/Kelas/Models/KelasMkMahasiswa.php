@@ -20,6 +20,7 @@ class KelasMkMahasiswa extends Pivot
     protected $fillable = [
         'kelas_mk_id',
         'mahasiswa_id',
+        'urutan',
         'nilai_angka',
         'nilai_huruf',
     ];

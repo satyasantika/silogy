@@ -178,7 +178,7 @@ class KelasMk extends Model
     {
         return $this->belongsToMany(Mahasiswa::class, 'kelas_mk_mahasiswa')
             ->using(KelasMkMahasiswa::class)
-            ->withPivot(['nilai_angka', 'nilai_huruf'])
+            ->withPivot(['nilai_angka', 'nilai_huruf', 'urutan'])
             ->withTimestamps();
     }
 

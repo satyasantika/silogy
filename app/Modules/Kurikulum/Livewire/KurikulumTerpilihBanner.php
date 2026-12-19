@@ -4,6 +4,8 @@ namespace App\Modules\Kurikulum\Livewire;
 
 use App\Modules\Kurikulum\Filament\Support\BannerKurikulumDikerjakan;
 use App\Modules\Kurikulum\Support\KurikulumTerpilih;
+use App\Modules\MK\Filament\Resources\MkUnitResource;
+use App\Modules\MK\Services\TawaranAdaptasiMkUnivFakService;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -28,6 +30,9 @@ class KurikulumTerpilihBanner extends Component implements HasActions, HasSchema
     public ?string $catatan = null;
 
     public bool $sebagaiHeaderPanel = false;
+
+    /** Sembunyikan tawaran tarik MK univ/fak sampai halaman dimuat ulang. */
+    public bool $tawaranMkDisembunyikan = false;
 
     public function gantiAction(): Action
     {
@@ -95,6 +100,57 @@ class KurikulumTerpilihBanner extends Component implements HasActions, HasSchema
             });
     }
 
+    public function tarikMkUnivFakAction(): Action
+    {
+        return Action::make('tarikMkUnivFak')
+            ->label('Tarik sekarang')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->button()
+            ->size(Size::Small)
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalHeading('Tarik MK universitas/fakultas')
+            ->modalDescription('Semua MK universitas/fakultas yang belum ditawarkan akan ditambahkan sebagai penawaran MK prodi pada kurikulum ini. Kode dan semester dapat diatur kemudian.')
+            ->modalSubmitActionLabel('Tarik semua')
+            ->action(function (): void {
+                $tawaran = $this->tawaranMkUnivFak();
+
+                if ($tawaran === null) {
+                    return;
+                }
+
+                $hasil = app(TawaranAdaptasiMkUnivFakService::class)->tarikSemua($tawaran['context']);
+
+                $notifikasi = Notification::make()
+                    ->title('Adaptasi MK selesai')
+                    ->body(sprintf('Ditarik: %d · Dilewati: %d · Gagal: %d', $hasil['dibuat'], $hasil['dilewati'], count($hasil['gagal'])));
+
+                $hasil['gagal'] === [] ? $notifikasi->success() : $notifikasi->warning();
+                $notifikasi->send();
+
+                $this->js('window.location.reload()');
+            });
+    }
+
+    public function sembunyikanTawaranMk(): void
+    {
+        $this->tawaranMkDisembunyikan = true;
+    }
+
+    /**
+     * @return array{jumlah: int, context: array<string, mixed>}|null
+     */
+    protected function tawaranMkUnivFak(): ?array
+    {
+        $kurikulum = KurikulumTerpilih::current();
+
+        if ($kurikulum === null || ! MkUnitResource::scopedTimKurikulumUnitIds()->contains($kurikulum->academic_unit_id)) {
+            return null;
+        }
+
+        return app(TawaranAdaptasiMkUnivFakService::class)->tawaran($kurikulum);
+    }
+
     public function render(): View
     {
         $kurikulum = KurikulumTerpilih::current();
@@ -110,6 +166,7 @@ class KurikulumTerpilihBanner extends Component implements HasActions, HasSchema
                 ? 'Gunakan tombol di samping untuk memilih kurikulum yang akan dikerjakan.'
                 : 'Belum ada kurikulum pada unit yang Anda kelola.',
             'adaOpsi' => $adaOpsi,
+            'tawaranMk' => $this->tawaranMkDisembunyikan ? null : $this->tawaranMkUnivFak(),
         ]);
     }
 }

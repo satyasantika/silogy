@@ -22,7 +22,14 @@ final class PesertaKelasRekonsiliasi
     {
         $unikIds = array_values(array_unique(array_filter($mahasiswaIds)));
 
-        $sync = $kelas->mahasiswas()->sync($unikIds);
+        // Urutan peserta mengikuti urutan daftar dari sumber (Sintesys).
+        $denganUrutan = [];
+
+        foreach ($unikIds as $indeks => $id) {
+            $denganUrutan[$id] = ['urutan' => $indeks + 1];
+        }
+
+        $sync = $kelas->mahasiswas()->sync($denganUrutan);
 
         return [
             'terdaftar' => count($sync['attached']),
