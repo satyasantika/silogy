@@ -39,7 +39,7 @@ final class AlihkanAksesDitolak
             ->body(($peran !== null ? "Peran aktif Anda saat ini: {$peran}. " : '')
                 .'Anda dialihkan ke dasbor. Silakan ganti peran lewat menu pengguna untuk mengakses menu tersebut.')
             ->danger()
-            ->persistent()
+            ->duration(10000)
             ->send();
 
         return new RedirectResponse(url('/dashboard'));
