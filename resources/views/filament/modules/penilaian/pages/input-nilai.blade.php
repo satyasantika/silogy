@@ -366,6 +366,21 @@
                         border-bottom: 2px solid rgba(128, 128, 128, 0.35);
                     }
 
+                    /* Ponsel: kolom mahasiswa dipersempit supaya kolom nilai ikut terlihat. */
+                    @media (max-width: 640px) {
+                        .input-nilai-sticky {
+                            width: 132px;
+                            min-width: 132px !important;
+                            max-width: 132px;
+                            overflow-wrap: anywhere;
+                        }
+
+                        .input-nilai-sticky strong {
+                            font-size: 11px !important;
+                            line-height: 1.3;
+                        }
+                    }
+
                     .dark .input-nilai-sticky-head {
                         background: #27272a;
                     }
