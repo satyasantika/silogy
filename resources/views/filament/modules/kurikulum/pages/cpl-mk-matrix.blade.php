@@ -249,7 +249,8 @@
                                     $selisih > 0 => 'lebih',
                                     default => 'kurang',
                                 };
-                                $perluNormalisasi = $total > 0 && ! $pasRekap;
+                                // MK milik unit lain (†) terkunci: tombol normalisasi hanya akan menolak.
+                                $perluNormalisasi = $total > 0 && ! $pasRekap && ! ($mkAsalMap[$mk->id] ?? false);
                                 $nilaiAwal = [];
                                 foreach ($cplBoks as $cplAwal) {
                                     $kunciSel = $mk->id.'/'.$cplAwal->id;
