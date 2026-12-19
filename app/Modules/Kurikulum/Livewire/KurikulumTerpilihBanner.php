@@ -110,7 +110,7 @@ class KurikulumTerpilihBanner extends Component implements HasActions, HasSchema
             ->color('warning')
             ->requiresConfirmation()
             ->modalHeading('Tarik MK universitas/fakultas')
-            ->modalDescription('Semua MK universitas/fakultas yang belum ditawarkan akan ditambahkan sebagai penawaran MK prodi pada kurikulum ini. Kode dan semester dapat diatur kemudian.')
+            ->modalDescription('Semua MK universitas/fakultas yang belum ditawarkan akan ditambahkan sebagai penawaran MK prodi pada kurikulum ini. Kode penawaran dibuat sementara (singkatan nama) — ganti dengan kode MK resmi di menu Penawaran MK agar impor kelas dari Sintesys dapat mencocokkannya.')
             ->modalSubmitActionLabel('Tarik semua')
             ->action(function (): void {
                 $tawaran = $this->tawaranMkUnivFak();
