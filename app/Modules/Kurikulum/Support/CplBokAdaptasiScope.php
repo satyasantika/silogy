@@ -13,6 +13,7 @@ use App\Modules\MK\Models\Mk;
 use App\Modules\MK\Models\MkUnit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Konsekuensi adaptasi MK lintas unit: jalur dari MK yang diadaptasi
@@ -324,6 +325,12 @@ class CplBokAdaptasiScope
             ."CASE WHEN {$baseTable}.kurikulum_id = ? THEN {$baseTable}.urutan ELSE NULL END"
         .')';
 
+        if (self::urutanBawaanMenurutKode($kurikulum, $baseTable, $overrideTable, $overrideForeignKey)) {
+            $kodeTampil = "COALESCE((SELECT o.kode FROM {$overrideTable} o WHERE o.{$overrideForeignKey} = {$baseTable}.id AND o.academic_unit_id = ? LIMIT 1), {$baseTable}.kode)";
+
+            return $query->orderByRaw("{$kodeTampil} ASC", [$kurikulum->academic_unit_id]);
+        }
+
         return $query->orderByRaw(
             "({$effective}) IS NULL, ({$effective}) ASC, {$baseTable}.kode ASC",
             [
@@ -331,6 +338,34 @@ class CplBokAdaptasiScope
                 $kurikulum->academic_unit_id, $kurikulum->id,
             ],
         );
+    }
+
+    /**
+     * Ada baris adaptasi yang tersingkap tetapi unit belum pernah mengurutkan
+     * manual (tidak ada override.urutan untuknya): tampilkan menaik menurut
+     * kode, supaya CPL/BoK univ/fak yang baru ditarik tidak menumpuk di
+     * akhir. Begitu daftar diseret (reorderTable menulis urutan untuk baris
+     * adaptasi), urutan manual berlaku lagi.
+     */
+    private static function urutanBawaanMenurutKode(
+        Kurikulum $kurikulum,
+        string $baseTable,
+        string $overrideTable,
+        string $overrideForeignKey,
+    ): bool {
+        $adaptedIds = $baseTable === 'cpl'
+            ? self::adaptedCplIds($kurikulum->id)
+            : self::adaptedBokIds($kurikulum->id);
+
+        if ($adaptedIds->isEmpty()) {
+            return false;
+        }
+
+        return ! DB::table($overrideTable)
+            ->where('academic_unit_id', $kurikulum->academic_unit_id)
+            ->whereIn($overrideForeignKey, $adaptedIds)
+            ->whereNotNull('urutan')
+            ->exists();
     }
 
     /**
